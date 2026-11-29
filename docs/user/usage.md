@@ -16,10 +16,15 @@ cost, split by token type and by speed. These estimates are not your subscriptio
 split, such as a provider-reported cost for a model without public rates, shows as **Other**.
 Select a model under **Breakdown** to see its trend, cache hit rate, and cost per million tokens.
 
+T3 Code reads usage history only for enabled provider instances after you allow access. The first
+time you open Usage, it asks which agents to include. You can change access per agent in
+**Settings → Providers → Usage access** on web or desktop. Some usage limits and reset credits also
+read sign-in data, so they wait for this permission too.
+
 Totals depend on the history available on each server. Grok turns without a saved completed-turn
-record are missing from the totals.
-Text generation (thread titles, commit messages, PR text, branch names and review guides) is not in
-the totals for Codex or Claude Code 2.0.63 and newer, because those runs save no session history.
+record are missing from the totals. Text generation (thread titles, commit messages, PR text,
+branch names and review guides) is not included for Codex or Claude Code 2.0.63 and newer because
+those runs save no session history.
 
 The server keeps scanned usage history for 92 days by default. Claude Code deletes its own
 transcripts after 30 days, so for older Claude usage this history is the only record left. To keep
@@ -37,9 +42,8 @@ Cursor reads account usage from Cursor's API for the account you signed in with 
 account counts once across connected environments. T3 does not estimate missing tokens from
 conversation text.
 
-Usage includes each configured account's history, including disabled accounts. Custom homes follow
-the account's home setting or its `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, or `GROK_HOME` environment
-variable. Pi reads `~/.pi/agent/sessions`, or the `sessions` directory under
+Custom homes follow the enabled account's home setting or its `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, or
+`GROK_HOME` environment variable. Pi reads `~/.pi/agent/sessions`, or the `sessions` directory under
 `PI_CODING_AGENT_DIR`. Set `PI_CODING_AGENT_SESSION_DIR` to read a different session directory.
 To include sessions saved through `--session-dir` or Pi's `sessionDir` setting, set this environment
 variable to the same directory. Pi includes recorded tool and summary costs under `Tools/summaries`.
