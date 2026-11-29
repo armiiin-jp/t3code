@@ -220,7 +220,14 @@ const grantUsageAccess = (
         ),
       };
 
-// Usage never reads an unconfigured default instance, so cases that read one add it explicitly.
+const gapCodeUsageAccessRequest = (home: string) => ({
+  instanceId: ProviderInstanceId.make("gapcode"),
+  driver: ProviderDriverKind.make("gapcode"),
+  provider: "gapcode" as const,
+  paths: [NodePath.join(home, ".gapcode", "sessions")],
+});
+
+// Usage never scans an unconfigured default instance, so cases that read one add it explicitly.
 const withDefaultInstances = <S extends { readonly providerInstances: object }>(
   settings: S,
   ...drivers: ReadonlyArray<string>
@@ -2886,7 +2893,7 @@ describe("UsageService", () => {
           (source) => source.fingerprint.resolvedHomePath === NodePath.join(claudeHome, "projects"),
         ),
       );
-      assert.deepStrictEqual(summary.accessRequests, []);
+      assert.deepStrictEqual(summary.accessRequests, [gapCodeUsageAccessRequest(home)]);
       yield* Effect.promise(() =>
         NodeFSP.rename(
           NodePath.join(codexHome, "sessions", "rollout.jsonl"),
@@ -2939,7 +2946,7 @@ describe("UsageService", () => {
         ),
       );
       assert.strictEqual(totalOutputTokens(summary), 5);
-      assert.deepStrictEqual(summary.accessRequests, []);
+      assert.deepStrictEqual(summary.accessRequests, [gapCodeUsageAccessRequest(home)]);
     }),
   );
 
@@ -2951,19 +2958,24 @@ describe("UsageService", () => {
         driver: ProviderDriverKind.make("claudeAgent"),
         config: { homePath: NodePath.join(home, "claude") },
       };
+      const gapCode = {
+        driver: ProviderDriverKind.make("gapcode"),
+        config: { homePath: NodePath.join(home, ".gapcode") },
+      };
       yield* Effect.gen(function* () {
         const settingsService = yield* ServerSettings.ServerSettingsService;
-        const setClaude = (instance: ProviderInstanceConfig) =>
+        const setInstance = (id: string, instance: ProviderInstanceConfig) =>
           Effect.flatMap(settingsService.getSettings, (current) =>
             settingsService.updateSettings({
               providerInstances: {
                 ...current.providerInstances,
-                [ProviderInstanceId.make("claudeAgent")]: instance,
+                [ProviderInstanceId.make(id)]: instance,
               },
             }),
           );
         // layerService grants every initial instance, so the grant is withdrawn here.
-        yield* setClaude({ ...claude, enabled: true });
+        yield* setInstance("claudeAgent", { ...claude, enabled: true });
+        yield* setInstance("gapcode", { ...gapCode, enabled: true });
         const service = yield* UsageService.make;
         const asked = yield* service.readSummary(WINDOW);
         assert.isFalse(asked.buckets.some((bucket) => bucket.provider === "claude"));
@@ -2975,15 +2987,20 @@ describe("UsageService", () => {
             provider: "claude",
             paths: [NodePath.join(home, "claude", "projects")],
           },
+          gapCodeUsageAccessRequest(home),
         ]);
 
-        yield* setClaude({ ...claude, enabled: true, usageAccess: "allowed" });
+        yield* setInstance("claudeAgent", { ...claude, enabled: true, usageAccess: "allowed" });
         const allowed = yield* service.readSummary(WINDOW);
         assert.strictEqual(totalOutputTokens(allowed), 5);
-        assert.deepStrictEqual(allowed.accessRequests, []);
+        assert.deepStrictEqual(allowed.accessRequests, [gapCodeUsageAccessRequest(home)]);
+
+        yield* setInstance("gapcode", { ...gapCode, enabled: true, usageAccess: "allowed" });
+        const allowedGapCode = yield* service.readSummary(WINDOW);
+        assert.deepStrictEqual(allowedGapCode.accessRequests, []);
 
         // Denying stops counting history already scanned, and a denied agent is not asked again.
-        yield* setClaude({ ...claude, enabled: true, usageAccess: "denied" });
+        yield* setInstance("claudeAgent", { ...claude, enabled: true, usageAccess: "denied" });
         const denied = yield* service.readSummary(WINDOW);
         assert.isFalse(denied.buckets.some((bucket) => bucket.provider === "claude"));
         assert.deepStrictEqual(denied.accessRequests, []);

@@ -4,13 +4,13 @@ This is the handoff list for changes added to this fork that are not part of
 upstream `main`. Review each item when syncing upstream or preparing a release. Update this inventory whenever a custom change is added or removed: change the grid entry and its matching section together.
 Some changes adapt upstream code so these features keep working after refactors.
 
-Fork-specific behavior reconciled against upstream `main` at `809d6dd137`, synced through fork `main` commit `7729482185`, and integrated into `custom/main` at `069a34ecf7` on 2026-11-28.
+Fork-specific behavior reconciled against upstream `main` at `be0e8a5f16`, synced through fork `main` commit `30cf1472b3`, and integrated into `custom/main` at `b5107c43e4` on 2026-11-29.
 
 ## Change inventory
 
 | Change                             | Description                                                                                                          |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| GapCode provider                   | Adds GapCode as a distinct provider with separate identity, settings, usage, and UI support.                         |
+| GapCode provider                   | Adds GapCode as a distinct provider and carries compatible Codex app-server features through its shared adapter.     |
 | GapCode account isolation          | Gives each additional instance its own home, GapGPT sign-in, and matching session usage.                             |
 | GapCode service tier               | Shares Codex service-tier indicators and exposes GapCode tier selection in the composer footer.                      |
 | Composer motion and controls       | Adds scroll-aware composer collapse, smooth transitions, and responsive footer controls.                             |
@@ -27,6 +27,9 @@ Fork-specific behavior reconciled against upstream `main` at `809d6dd137`, synce
   sharing compatible Codex app-server and transcript formats. Keep its provider
   identity, settings, login, model catalog, session handling, feedback, and
   usage attribution separate from Codex.
+- Keep GapCode on the shared Codex app-server adapter so protocol-compatible
+  features, including thread-scoped MCP servers and disabled skills, apply to
+  GapCode without duplicating the adapter logic.
 - Show GapCode and user-configured provider names in provider labels and
   tooltips. Avoid repeating a provider name when the model sub-label says the
   same thing, including differences in whitespace or letter case.
