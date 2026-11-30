@@ -2896,6 +2896,7 @@ export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
   "mcp__t3-code__t3_preview_list",
   "mcp__t3-code__t3_environment_read",
   "mcp__t3-code__t3_environment_links",
+  "mcp__t3-code__t3_mcp_servers_read",
   "mcp__t3-code__t3_theme_read",
   "mcp__t3-code__html_preview",
   "mcp__t3-code__html_render",
@@ -5725,6 +5726,7 @@ interface ActiveClaudeTurnContext {
       string,
       { readonly startedAt: DateTime.Utc; readonly ordinal: number; text: string }
     >;
+    cutOff?: boolean;
   };
   // Snapshots repeat message_start input, sometimes as zeros, so only fill gaps in streamed usage.
   // Compaction clears usage without forgetting the root request.
@@ -10102,7 +10104,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                   title: "Thinking",
                   text: update.text,
                   streaming: !update.completed,
-                  status: update.completed ? "completed" : "running",
+                  status: !update.completed
+                    ? "running"
+                    : context.reasoning.cutOff === true
+                      ? "interrupted"
+                      : "completed",
                   startedAt: block.startedAt,
                   completedAt: update.completed ? now : null,
                   updatedAt: now,
@@ -10181,6 +10187,9 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
 
         // Streamed text no snapshot will complete ends where the stream stopped.
         const cutOffStreamedText = Effect.fnUntraced(function* (context: ActiveClaudeTurnContext) {
+          context.reasoning.cutOff = true;
+          yield* reasoningDeltas.flushTurn(context.nativeTurnId);
+          context.reasoning.cutOff = false;
           for (const item of context.assistant.streamItems.values()) item.status = "interrupted";
           yield* assistantDeltas.flushTurn(context.nativeTurnId);
         });
@@ -10341,8 +10350,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           if ((yield* Ref.get(activeTurn))?.providerTurnId === input.context.providerTurnId) {
             yield* reportStartupPhase(undefined);
           }
-          yield* reasoningDeltas.flushTurn(input.context.nativeTurnId);
           if (input.status === "completed") {
+            yield* reasoningDeltas.flushTurn(input.context.nativeTurnId);
             yield* assistantDeltas.flushTurn(input.context.nativeTurnId);
           } else {
             yield* cutOffStreamedText(input.context);
