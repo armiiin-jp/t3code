@@ -363,7 +363,6 @@ export const GapCodeDriver: ProviderDriver<GapCodeSettings, GapCodeDriverEnv, Pa
           }),
       ),
     );
-    const models = snapshot.getSnapshot.pipe(Effect.map((provider) => provider.models));
     const auth = yield* ProviderAuthFlow.make({
       instanceId,
       credentialBinding: { owner: "provider", key: `gapcode:${homePath}` },
@@ -486,7 +485,11 @@ export const GapCodeDriver: ProviderDriver<GapCodeSettings, GapCodeDriverEnv, Pa
           }),
       ),
     );
-    const textGeneration = yield* makeCodexTextGeneration(effectiveConfig, providerEnv, models);
+    const textGeneration = yield* makeCodexTextGeneration(
+      effectiveConfig,
+      providerEnv,
+      snapshot.getSnapshot,
+    );
     const accountKey = `gapcode:${normalizeCommandPath(homePath || providerEnv.GAPCODE_HOME || effectiveConfig.binaryPath || "gapcode")}`;
     const consumeResetCredit: NonNullable<ProviderInstance["consumeResetCredit"]> = () =>
       resetCreditCoordinator
