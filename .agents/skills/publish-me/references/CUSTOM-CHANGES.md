@@ -10,7 +10,7 @@ Fork-specific behavior reconciled against upstream `main` at `c1014376b1`, synce
 
 | Change                             | Description                                                                                                          |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| GapCode provider                   | Adds GapCode as a distinct provider and carries compatible Codex app-server features through its shared adapter.     |
+| GapCode provider                   | Adds GapCode as a distinct provider and preserves its identity through the shared Codex app-server adapter.          |
 | GapCode account isolation          | Gives each additional instance its own home, GapGPT sign-in, and matching session usage.                             |
 | GapCode service tier               | Shares Codex service-tier indicators and exposes GapCode tier selection in the composer footer.                      |
 | Composer motion and controls       | Adds scroll-aware composer collapse, smooth transitions, and responsive footer controls.                             |
@@ -30,6 +30,9 @@ Fork-specific behavior reconciled against upstream `main` at `c1014376b1`, synce
 - Keep GapCode on the shared Codex app-server adapter so protocol-compatible
   features, including thread-scoped MCP servers and disabled skills, apply to
   GapCode without duplicating the adapter logic.
+- Stamp native provider threads and their IDs with the configured adapter
+  driver, so GapCode threads reopen through GapCode instead of being rejected
+  as Codex threads on the next turn.
 - Show GapCode and user-configured provider names in provider labels and
   tooltips. Avoid repeating a provider name when the model sub-label says the
   same thing, including differences in whitespace or letter case.

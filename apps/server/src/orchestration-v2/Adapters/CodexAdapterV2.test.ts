@@ -22,6 +22,7 @@ import {
   type OrchestrationV2Subagent,
   type OrchestrationV2TurnItem,
   ProjectId,
+  ProviderDriverKind,
   type ProviderApprovalDecision,
   ProviderInstanceId,
   ProviderSessionId,
@@ -124,6 +125,38 @@ describe("CodexAdapterV2 context usage", () => {
       updatedAt: "2026-08-29T00:00:00.000Z",
     });
   });
+});
+
+describe("CodexAdapterV2 provider thread identity", () => {
+  it.effect("uses the configured adapter driver for native thread references", () =>
+    Effect.gen(function* () {
+      const idAllocator = yield* IdAllocator.IdAllocatorV2;
+      const gapcodeDriver = ProviderDriverKind.make("gapcode");
+      const thread = CodexAdapterV2.providerThreadFromCodexThread({
+        appThreadId: ThreadId.make("thread-gapcode-identity"),
+        driver: gapcodeDriver,
+        idAllocator,
+        ownerNodeId: null,
+        providerSessionId: ProviderSessionId.make("session-gapcode-identity"),
+        providerInstanceId: ProviderInstanceId.make("gapcode"),
+        thread: { createdAt: 0, id: "native-gapcode-thread", updatedAt: 0 },
+      });
+
+      assert.equal(thread.driver, "gapcode");
+      assert.deepEqual(thread.nativeThreadRef, {
+        driver: gapcodeDriver,
+        nativeId: "native-gapcode-thread",
+        strength: "strong",
+      });
+      assert.equal(
+        thread.id,
+        idAllocator.derive.providerThread({
+          driver: gapcodeDriver,
+          nativeThreadId: "native-gapcode-thread",
+        }),
+      );
+    }).pipe(Effect.provide(IdAllocator.layer)),
+  );
 });
 
 describe("CodexAdapterV2 assistant message streaming", () => {

@@ -1113,8 +1113,9 @@ const getNativeThreadId = Effect.fn("CodexAdapterV2.getNativeThreadId")(function
   return nativeThreadId;
 });
 
-function providerThreadFromCodexThread(input: {
+export function providerThreadFromCodexThread(input: {
   readonly appThreadId: ThreadId | null;
+  readonly driver: ProviderDriverKind;
   readonly idAllocator: IdAllocator.IdAllocatorV2["Service"];
   readonly ownerNodeId: OrchestrationV2ProviderThread["ownerNodeId"];
   readonly providerSessionId: OrchestrationV2ProviderThread["providerSessionId"];
@@ -1129,16 +1130,16 @@ function providerThreadFromCodexThread(input: {
 }): OrchestrationV2ProviderThread {
   return {
     id: input.idAllocator.derive.providerThread({
-      driver: CODEX_PROVIDER,
+      driver: input.driver,
       nativeThreadId: input.thread.id,
     }),
-    driver: CODEX_PROVIDER,
+    driver: input.driver,
     providerInstanceId: input.providerInstanceId,
     providerSessionId: input.providerSessionId,
     appThreadId: input.appThreadId,
     ownerNodeId: input.ownerNodeId,
     nativeThreadRef: {
-      driver: CODEX_PROVIDER,
+      driver: input.driver,
       nativeId: input.thread.id,
       strength: "strong" as const,
     },
@@ -8805,6 +8806,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               Effect.map((response): OrchestrationV2ProviderThread =>
                 providerThreadFromCodexThread({
                   appThreadId: threadInput.threadId,
+                  driver,
                   idAllocator,
                   ownerNodeId: null,
                   providerSessionId: input.providerSessionId,
@@ -9987,6 +9989,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               }
               return providerThreadFromCodexThread({
                 appThreadId: threadInput.targetThreadId,
+                driver,
                 idAllocator,
                 ownerNodeId: threadInput.ownerNodeId ?? null,
                 providerSessionId: input.providerSessionId,
