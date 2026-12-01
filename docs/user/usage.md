@@ -21,10 +21,16 @@ time you open Usage, it asks which agents to include. You can change access per 
 **Settings → Providers → Usage access** on web or desktop. Some usage limits and reset credits also
 read sign-in data, so they wait for this permission too.
 
+On web and desktop Usage, press `C`, `T`, or `L` to open Cost, Tokens, or Limits. Use
+`mod+Shift+1/2/3/4` for the 24-hour, 7-day, 30-day, or 90-day range, and `Esc` to go back.
+
 Totals depend on the history available on each server. Grok turns without a saved completed-turn
 record are missing from the totals. Text generation (thread titles, commit messages, PR text,
 branch names and review guides) is not included for Codex or Claude Code 2.0.63 and newer because
 those runs save no session history.
+
+Usage history remains visible for legacy Grok Build ACP instances that were previously granted
+usage access.
 
 The server keeps scanned usage history for 92 days by default. Claude Code deletes its own
 transcripts after 30 days, so for older Claude usage this history is the only record left. To keep
