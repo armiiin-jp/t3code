@@ -7,7 +7,7 @@ import {
   type AtomCommandResult,
 } from "./runtime.ts";
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 
 type CodexFeedbackSubmissionDetails = {
   readonly id: MessageId;
@@ -32,10 +32,7 @@ export function parseCodexFeedbackCommand(text: string): { readonly reason?: str
   return reason ? { reason } : {};
 }
 
-export function codexFeedbackNotice(
-  submission: CodexFeedbackSubmission,
-  resolve: MFunctionType = mFallback,
-) {
+export function codexFeedbackNotice(submission: CodexFeedbackSubmission, resolve: M = mFallback) {
   const providerName = submission.provider === "gapcode" ? "GapCode" : "OpenAI";
   switch (submission.status) {
     case "interrupted":
@@ -71,7 +68,7 @@ export interface LocalChatMessage {
 export function codexFeedbackMessage(
   submission: CodexFeedbackSubmission,
   role: "user" | "assistant" = "user",
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): LocalChatMessage {
   const providerName = submission.provider === "gapcode" ? "GapCode" : "OpenAI";
   const text =
@@ -111,7 +108,7 @@ export async function submitCodexFeedback<E>(
     readonly onUpdate: (submission: CodexFeedbackSubmission) => void;
     readonly upload: () => Promise<AtomCommandResult<ProviderUploadFeedbackResult, E>>;
   },
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): Promise<AtomCommandResult<ProviderUploadFeedbackResult, E>> {
   input.onUpdate({ ...input.submission, status: "uploading" });
   input.clearDraft();
