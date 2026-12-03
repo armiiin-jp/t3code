@@ -229,7 +229,7 @@ const isUndefinedNotification = Effect.fnUntraced(function* (
   );
 });
 
-const isInputRequired = Schema.is(McpSchema.InputRequired);
+const isInputRequired = (value: unknown) => Predicate.isTagged(value, "InputRequired");
 
 // Session tokens are `<payload>.<signature>`; registry tokens are a bare base64url secret.
 const looksLikeProviderToken = (token: string) => token.length > 0 && !token.includes(".");
