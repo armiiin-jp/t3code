@@ -4,7 +4,7 @@ This is the handoff list for changes added to this fork that are not part of
 upstream `main`. Review each item when syncing upstream or preparing a release. Update this inventory whenever a custom change is added or removed: change the grid entry and its matching section together.
 Some changes adapt upstream code so these features keep working after refactors.
 
-Fork-specific behavior reconciled against upstream `main` at `1d26e2e6fc`, synced through fork `main` commit `6183e13dfb`, and integrated into `custom/main` on 2026-12-06.
+Fork-specific behavior reconciled against upstream `main` at `412e22335c`, synced through fork `main` commit `ea8608145c`, and integrated into `custom/main` on 2026-12-06.
 
 ## Change inventory
 
@@ -17,7 +17,7 @@ Fork-specific behavior reconciled against upstream `main` at `1d26e2e6fc`, synce
 | RTL and mixed-script text          | Adds automatic direction fallback and RTL-aware placeholder alignment to the composer.                               |
 | Custom-theme environment artwork   | Enables Dev and Nightly artwork previews for user-created themes using their accent color.                           |
 | Publish-me project skill           | Publishes Windows x64 desktop installers and Linux x64/arm64 CLI runtimes above the Nightly feed floor.              |
-| Smaller UI and maintenance changes | Preserves provider-label, feedback, Windows packaging with a 112-file limit, local-tooling, and upstream-sync fixes. |
+| Smaller UI and maintenance changes | Preserves provider-label, feedback, Windows packaging with a 120-file limit, local-tooling, and upstream-sync fixes. |
 
 ## Detailed changes
 
@@ -109,7 +109,7 @@ Fork-specific behavior reconciled against upstream `main` at `1d26e2e6fc`, synce
 - Label GapCode as self-added where the provider catalog exposes that status.
   Use GapCode wording for GapCode feedback IDs and provider-specific messages.
 - Unpack Windows server ASAR native `.dll`, `.exe`, `.so`, and `.dylib` files
-  from both the archive root and subdirectories, and allow the 112-file packaged
+  from both the archive root and subdirectories, and allow the 120-file packaged
   payload limit.
 - Ignore the local `.tools/` directory so a folder-specific Node installation
   does not enter commits.
