@@ -178,6 +178,7 @@ describe("resolveRestingComposerControlsLayout hysteresis", () => {
     expect(new Set(settled).size).toBe(1);
   });
 });
+import { resolveRestingComposerControlsLayout } from "./composerFooterLayout";
 
 describe("progressive composer controls", () => {
   const measurement = {
