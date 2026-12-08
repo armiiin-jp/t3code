@@ -771,6 +771,8 @@ const CODEX_STARTUP_WORK_GRACE = Duration.minutes(1);
 
 const codexProcessGroupIsBusy = Effect.fn("codexProcessGroupIsBusy")(
   function* (pid: number) {
+    // Windows has no process groups or pgrep; closing the scope there kills the whole tree.
+    if (yield* HostProcess.isWindows) return false;
     const { stdout } = yield* spawnAndCollect(
       "pgrep",
       ChildProcess.make("pgrep", ["-g", `${pid}`]),
@@ -1167,6 +1169,23 @@ export const probeCodexUsageLimits = Effect.fn("probeCodexUsageLimits")(function
 const emptyCodexModelsFromSettings = (codexSettings: CodexSettings): ServerProvider["models"] =>
   appendCustomCodexModels([], codexSettings.customModels);
 
+const makeCodexSlashCommands = (
+  displayName: string,
+  feedbackDescription: string,
+): ServerProvider["slashCommands"] => [
+  COMPACT_SLASH_COMMAND,
+  {
+    name: "goal",
+    description: `Set a goal ${displayName} keeps working toward until it is done`,
+    input: { hint: "Objective, or pause, resume, clear" },
+  },
+  {
+    name: "feedback",
+    description: feedbackDescription,
+    input: { hint: "Describe the issue (optional)" },
+  },
+];
+
 export const makePendingCodexProvider = Effect.fn("CodexProvider.makePendingCodexProvider")(
   function* (
     codexSettings: CodexSettings,
@@ -1175,36 +1194,24 @@ export const makePendingCodexProvider = Effect.fn("CodexProvider.makePendingCode
     const checkedAt = yield* Effect.map(DateTime.now, DateTime.formatIso);
     const models = emptyCodexModelsFromSettings(codexSettings);
     const displayName = options?.displayName ?? CODEX_PRESENTATION.displayName;
-
-    if (!codexSettings.enabled) {
-      return buildServerProvider({
-        presentation: { ...CODEX_PRESENTATION, displayName },
-        enabled: false,
-        checkedAt,
-        models,
-        skills: [],
-        probe: {
-          installed: false,
-          version: null,
-          status: "warning",
-          auth: { status: "unknown" },
-          message: `${displayName} is disabled in T3 Code settings.`,
-        },
-      });
-    }
+    const feedbackDescription =
+      options?.feedbackDescription ?? "Send this thread and Codex logs to OpenAI";
 
     return buildServerProvider({
       presentation: { ...CODEX_PRESENTATION, displayName },
-      enabled: true,
+      enabled: codexSettings.enabled,
       checkedAt,
       models,
       skills: [],
+      slashCommands: makeCodexSlashCommands(displayName, feedbackDescription),
       probe: {
         installed: false,
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: `${displayName} provider status has not been checked in this session yet.`,
+        message: codexSettings.enabled
+          ? `${displayName} provider status has not been checked in this session yet.`
+          : `${displayName} is disabled in T3 Code settings.`,
       },
     });
   },
@@ -1254,8 +1261,8 @@ function accountProbeStatus(
       status: "error",
       auth: { status: "unauthenticated" },
       message: codexHome
-        ? `${displayName} CLI is not authenticated. Run \`${loginCommand}\` with CODEX_HOME set to ${quotePath(codexHome)} and try again.`
-        : `${displayName} CLI is not authenticated. Run \`${loginCommand}\` and try again.`,
+        ? `${displayName} CLI is not signed in. Sign in from ${displayName}'s provider settings, or run \`${loginCommand}\` with CODEX_HOME set to ${quotePath(codexHome)}.`
+        : `${displayName} CLI is not signed in. Sign in from ${displayName}'s provider settings, or run \`${loginCommand}\`.`,
     };
   }
 
@@ -1358,6 +1365,7 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
       checkedAt,
       models: emptyModels,
       skills: [],
+      slashCommands: CODEX_SLASH_COMMANDS,
       probe: {
         installed,
         version,
@@ -1380,6 +1388,7 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
       checkedAt,
       models: emptyModels,
       skills: [],
+      slashCommands: CODEX_SLASH_COMMANDS,
       probe: {
         installed: true,
         version: null,
@@ -1448,19 +1457,7 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
       (models) => applyConfiguredCodexCyberAccess(models, snapshot),
     ),
     skills: snapshot.skills,
-    slashCommands: [
-      COMPACT_SLASH_COMMAND,
-      {
-        name: "goal",
-        description: `Set a goal ${displayName} keeps working toward until it is done`,
-        input: { hint: "Objective, or pause, resume, clear" },
-      },
-      {
-        name: "feedback",
-        description: feedbackDescription,
-        input: { hint: "Describe the issue (optional)" },
-      },
-    ],
+    slashCommands: makeCodexSlashCommands(displayName, feedbackDescription),
     probe: {
       installed: true,
       version: snapshot.version ?? null,
