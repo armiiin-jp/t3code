@@ -23,8 +23,8 @@ export function getTraitsSpeedDisplay(
   const display = getServiceTierSpeedDisplay(descriptor);
   if (!display) return null;
   const label = display.speedLabel
-    ? resolve(msg(display.speedLabel, { $context: "model speed" }))
-    : resolve(msg("Normal", { $context: "model speed" }));
+    ? resolve(msg({ context: "model speed" })`${{ label: display.speedLabel }}`)
+    : resolve(msg({ context: "model speed" })`Normal`);
   return { label, speedIcon: display.speedIcon };
 }
 

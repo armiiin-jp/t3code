@@ -46,6 +46,7 @@ import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
 
 import {
   checkCodexProviderStatus,
+  mapCodexModelCapabilities,
   makePendingCodexProvider,
   type CodexAppServerProviderSnapshot,
 } from "./CodexProvider.ts";

@@ -39,17 +39,17 @@ export function codexFeedbackNotice(submission: CodexFeedbackSubmission, resolve
       return null;
     case "uploading":
       return {
-        title: resolve(msg("Sending feedback to {providerName}...", { providerName })),
+        title: resolve(msg`Sending feedback to ${{ providerName }}...`),
         description: undefined,
       };
     case "sent":
       return {
-        title: resolve(msg("Feedback sent to {providerName}", { providerName })),
-        description: resolve(msg("Thread ID: {feedbackId}", { feedbackId: submission.feedbackId })),
+        title: resolve(msg`Feedback sent to ${{ providerName }}`),
+        description: resolve(msg`Thread ID: ${{ feedbackId: submission.feedbackId }}`),
       };
     case "failed":
       return {
-        title: resolve(msg("Could not send feedback to {providerName}", { providerName })),
+        title: resolve(msg`Could not send feedback to ${{ providerName }}`),
         description: submission.errorMessage,
       };
   }
@@ -76,19 +76,17 @@ export function codexFeedbackMessage(
       ? submission.command
       : submission.status === "sent"
         ? resolve(
-            msg("Feedback sent to {providerName}.\n\nThread ID: `{feedbackId}`", {
-              providerName,
-              feedbackId: submission.feedbackId,
-            }),
+            msg`Feedback sent to ${{ providerName }}.
+
+Thread ID: \`${{ feedbackId: submission.feedbackId }}\``,
           )
         : submission.status === "failed"
           ? resolve(
-              msg("Could not send feedback to {providerName}.\n\n{errorMessage}", {
-                providerName,
-                errorMessage: submission.errorMessage,
-              }),
+              msg`Could not send feedback to ${{ providerName }}.
+
+${{ errorMessage: submission.errorMessage }}`,
             )
-          : resolve(msg("Sending feedback to {providerName}...", { providerName }));
+          : resolve(msg`Sending feedback to ${{ providerName }}...`);
 
   return {
     id: role === "user" ? submission.id : MessageId.make(`${submission.id}:feedback`),

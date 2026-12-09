@@ -89,7 +89,8 @@ export function providerInstanceInitials(label: string): string {
   let words = toWords(label.normalize("NFC").replace(/[^\P{P}'’]+/gu, " "));
   if (words.length === 1) words = toWords(words[0]!.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2"));
   if (words.length === 0) return "";
-  if (words.length === 1) return providerInstanceGlyphs(words[0]!).slice(0, 2).join("").toUpperCase();
+  if (words.length === 1)
+    return providerInstanceGlyphs(words[0]!).slice(0, 2).join("").toUpperCase();
   return words
     .slice(0, 2)
     .map((word) => providerInstanceGlyphs(word)[0]?.toUpperCase() ?? "")

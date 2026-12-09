@@ -913,9 +913,7 @@ export function useComposerSend(input: ComposerSendInput) {
           stackedThreadToast({
             type: "warning",
             title: m(
-              msg("Start a {providerName} thread first", {
-                providerName: ctxSelectedProvider === "gapcode" ? "GapCode" : "Codex",
-              }),
+              msg`Start a ${{ providerName: ctxSelectedProvider === "gapcode" ? "GapCode" : "Codex" }} thread first`,
             ),
             description: m(msg("Send a message before you submit feedback.")),
           }),
