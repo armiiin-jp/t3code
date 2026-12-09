@@ -11,6 +11,7 @@ import {
   type ProviderDriverKind,
   type ServerProvider,
 } from "@t3tools/contracts";
+import { graphemeCutIndex } from "@t3tools/shared/String";
 
 /**
  * Title-case a slug: splits on `_` / `-` and camelCase boundaries, so
@@ -63,13 +64,17 @@ export function resolveProviderInstanceDisplayName(
   return kindLabel;
 }
 
-/**
- * Turn a display name into up to two initials for the badge: the first two
- * characters of a single word, or the first character of each of the first
- * two words. Iterates by code point so an emoji never splits into surrogates.
- */
-// A letter with the combining marks after it, which NFC cannot always fold into one character.
-const glyphs = (word: string) => word.match(/\P{M}\p{M}*/gu) ?? [];
+/** Whole user-perceived characters: a flag, a joined or skin-toned emoji, or a letter with its marks. */
+export function providerInstanceGlyphs(text: string): string[] {
+  const characters = Array.from(text);
+  const ends = [...characters.keys(), characters.length].filter(
+    (end) => end > 0 && (end === characters.length || graphemeCutIndex(characters, end) === end),
+  );
+  // Marks left behind by stripped punctuation have no letter to show.
+  return ends
+    .map((end, index) => characters.slice(ends[index - 1] ?? 0, end).join(""))
+    .filter((glyph) => !/^[\p{M}\u200d]+$/u.test(glyph));
+}
 
 export function providerInstanceInitials(label: string): string {
   // Punctuation separates words so "Codex (hub)" reads CH, not C(. An apostrophe
@@ -84,10 +89,10 @@ export function providerInstanceInitials(label: string): string {
   let words = toWords(label.normalize("NFC").replace(/[^\P{P}'’]+/gu, " "));
   if (words.length === 1) words = toWords(words[0]!.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2"));
   if (words.length === 0) return "";
-  if (words.length === 1) return glyphs(words[0]!).slice(0, 2).join("").toUpperCase();
+  if (words.length === 1) return providerInstanceGlyphs(words[0]!).slice(0, 2).join("").toUpperCase();
   return words
     .slice(0, 2)
-    .map((word) => glyphs(word)[0]?.toUpperCase() ?? "")
+    .map((word) => providerInstanceGlyphs(word)[0]?.toUpperCase() ?? "")
     .join("");
 }
 
