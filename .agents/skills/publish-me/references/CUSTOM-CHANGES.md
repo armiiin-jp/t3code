@@ -4,7 +4,7 @@ This is the handoff list for changes added to this fork that are not part of
 upstream `main`. Review each item when syncing upstream or preparing a release. Update this inventory whenever a custom change is added or removed: change the grid entry and its matching section together.
 Some changes adapt upstream code so these features keep working after refactors.
 
-Fork-specific behavior reconciled against upstream `main` at `cb5a818c45`, synced through fork `main` commit `146d8fa2b6`, and integrated into `custom/main` on 2026-12-09.
+Fork-specific behavior reconciled against upstream `main` at `1b1564225e`, synced through fork `main` commit `43ddb872cf`, and integrated into `custom/main` on 2026-12-09.
 
 ## Change inventory
 
@@ -15,7 +15,7 @@ Fork-specific behavior reconciled against upstream `main` at `cb5a818c45`, synce
 | GapCode service tier               | Shares Codex service-tier indicators and exposes GapCode tier selection in the composer footer.                      |
 | RTL and mixed-script text          | Adds automatic direction fallback and RTL-aware placeholder alignment to the composer.                               |
 | Custom-theme environment artwork   | Enables Dev and Nightly artwork previews for user-created themes using their accent color.                           |
-| Publish-me project skill           | Publishes Windows x64 desktop installers and Linux x64/arm64 CLI runtimes above the Nightly feed floor.              |
+| Publish-me project skill           | Publishes Windows-only Nightly installers above the feed floor and Windows/Linux Stable assets.                      |
 | Smaller UI and maintenance changes | Preserves provider-label, feedback, Windows packaging with a 160-file limit, local-tooling, and upstream-sync fixes. |
 
 ## Detailed changes
@@ -111,7 +111,7 @@ Fork-specific behavior reconciled against upstream `main` at `cb5a818c45`, synce
   frontmatter that the skills scanner can parse. The skill directs agents to
   read this inventory, reconcile every listed change after syncing, build a
   Windows installer with the explicit GitHub update repository, and publish
-  Windows and Linux CLI release assets for Stable and Nightly.
+  Windows-only Nightlies.
 - The first feed-enabled Windows release is stable `0.1.7`, tag
   `custom-main-v0.1.7`, at commit `b7b335a51f6f7ad33f9fd531f3ab65d3bcaa006e`.
   Builds through `0.1.6` need one manual install of `0.1.7`; later stable
@@ -119,17 +119,17 @@ Fork-specific behavior reconciled against upstream `main` at `cb5a818c45`, synce
   download and restart in the app.
 - Keep stable tags in the `custom-main-v<MAJOR.MINOR.PATCH>` form. The stable
   updater follows GitHub's latest release and reads `latest.yml`.
-- Include Linux CLI runtime archives for x64 and arm64 plus `SHA256SUMS` on
-  every Stable and Nightly release. These are SSH/server runtimes, not Linux
-  desktop packages, AppImages, or WSL runtimes.
+- Stable releases include Linux CLI runtime archives for x64 and arm64 plus
+  `SHA256SUMS`. These are SSH/server runtimes, not Linux desktop packages,
+  AppImages, or WSL runtimes. Nightly releases for this fork are Windows-only.
 - Run `.github/workflows/release-ssh-cli-runtime.yml` for the exact release
   version and commit. It must build from `release_commit`, verify the release
   channel and immutable tag target, and attach the two archives and checksums
   to either a draft or already-published release without changing its status.
 - When the user explicitly asks to publish on Nightly, publish a Windows x64
   desktop prerelease from `custom/main` with a SemVer `v<version>` tag,
-  `nightly.yml` manifest, and blockmap in `armiiin-jp/t3code`, plus the Linux
-  x64/arm64 CLI archives and `SHA256SUMS`. Nightly tags must be SemVer because
+  `nightly.yml` manifest, and blockmap in `armiiin-jp/t3code`. Do not attach
+  Linux or macOS assets. Nightly tags must be SemVer because
   electron-updater filters release tags before reading the manifest. Keep it
   separate from Stable's `latest.yml` feed; this is an on-demand release mode,
   not a scheduled build.
