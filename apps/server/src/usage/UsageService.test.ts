@@ -2894,7 +2894,7 @@ describe("UsageService", () => {
         const cursorSecret = "cur_live_secret_account_key_1";
         const mcpSecret = "mcp-header-super-secret-value";
         const piSessionDir = NodePath.join(home, "pi-custom-sessions");
-        const settingsWithSecrets = {
+        const settingsWithSecrets: Parameters<typeof ServerSettings.layerTest>[0] = {
           ...settings,
           providerInstances: {
             ...settings.providerInstances,
