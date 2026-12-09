@@ -23,64 +23,6 @@ export function shouldUseCompactComposerFooter(
   return width !== null && width < breakpoint;
 }
 
-const COMPOSER_RESTING_TRANSITION_DEFAULT_DURATION_MS = 180;
-const COMPOSER_RESTING_CONTROLS_EXPANSION_REVEAL_DELAY_RATIO = 0.2;
-
-export function shouldAnimateComposerContextStripArrival(input: {
-  isCollapsing: boolean;
-  contextStripIsVisible: boolean;
-  wasContextStripVisible: boolean | null;
-}): boolean {
-  return (
-    input.isCollapsing && input.contextStripIsVisible && input.wasContextStripVisible === false
-  );
-}
-
-export function resolveComposerRestingControlsArrivalTiming(input: {
-  durationMs: number;
-  isCollapsing: boolean;
-}): { durationMs: number; delayMs: number } {
-  const delayMs = input.isCollapsing
-    ? 0
-    : input.durationMs * COMPOSER_RESTING_CONTROLS_EXPANSION_REVEAL_DELAY_RATIO;
-
-  return {
-    durationMs: input.durationMs - delayMs,
-    delayMs,
-  };
-}
-
-export function resolveComposerRestingTransitionSettings(input: {
-  configuredDurationMs: number;
-  motionAllowed: boolean;
-}): { active: boolean; durationMs: number } {
-  return {
-    active: input.motionAllowed,
-    durationMs:
-      input.configuredDurationMs > 0
-        ? input.configuredDurationMs
-        : COMPOSER_RESTING_TRANSITION_DEFAULT_DURATION_MS,
-  };
-}
-
-export function shouldUseRestingComposerLayout(input: {
-  isExistingThread: boolean;
-  isMobileViewport: boolean;
-  isScrollCollapsed: boolean;
-  hasExpandedChrome: boolean;
-  hasMultilinePrompt: boolean;
-  timelineOverflows: boolean;
-}): boolean {
-  return (
-    input.isExistingThread &&
-    !input.isMobileViewport &&
-    input.timelineOverflows &&
-    input.isScrollCollapsed &&
-    !input.hasMultilinePrompt &&
-    !input.hasExpandedChrome
-  );
-}
-
 export function shouldAnimateComposerRestingTransition(input: {
   hasCompletedInitialLayout: boolean;
   stateChanged: boolean;
