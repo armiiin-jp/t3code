@@ -4,7 +4,7 @@ This is the handoff list for changes added to this fork that are not part of
 upstream `main`. Review each item when syncing upstream or preparing a release. Update this inventory whenever a custom change is added or removed: change the grid entry and its matching section together.
 Some changes adapt upstream code so these features keep working after refactors.
 
-Fork-specific behavior reconciled against upstream `main` at `1b1564225e`, synced through fork `main` commit `43ddb872cf`, and integrated into `custom/main` on 2026-12-09.
+Fork-specific behavior reconciled against upstream `main` at `ec255944ab`, synced through sync commit `b31f9032af`, and integrated into `custom/main` on 2026-12-09.
 
 ## Change inventory
 
