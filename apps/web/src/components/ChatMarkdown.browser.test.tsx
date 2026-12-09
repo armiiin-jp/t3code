@@ -432,6 +432,26 @@ function renderText(text: string, props: Partial<Parameters<typeof ChatMarkdown>
   return render(<ChatMarkdown cwd="/tmp/project" text={text} {...props} />);
 }
 
+describe("bidirectional Markdown text", () => {
+  it("sets paragraph direction from the text's first strong character", async () => {
+    setup();
+    await using screen = await renderText("Hello world.\n\nسلام دنیا و T3 Code.");
+    const paragraphs = [...screen.container.querySelectorAll("p")];
+    expect(paragraphs.map((paragraph) => paragraph.getAttribute("dir"))).toEqual(["ltr", "rtl"]);
+  });
+
+  it("keeps RTL structure and code direction in Markdown blocks", async () => {
+    setup();
+    await using screen = await renderText(
+      "# راهنمای نصب\n\n- مورد اول\n- مورد دوم\n\n> توجه: تنظیمات را بررسی کنید.\n\nبرای شروع، دستور `git status` را اجرا کنید.",
+    );
+    expect(screen.container.querySelector("h1")?.getAttribute("dir")).toBe("rtl");
+    expect(screen.container.querySelector("ul")?.getAttribute("dir")).toBe("rtl");
+    expect(screen.container.querySelector("blockquote")?.getAttribute("dir")).toBe("rtl");
+    expect(screen.container.querySelector("p code")?.getAttribute("dir")).toBe("ltr");
+  });
+});
+
 function buttonsLabelled(container: HTMLElement, label: string) {
   return [...container.querySelectorAll<HTMLButtonElement>("button")].filter(
     (button) => button.getAttribute("aria-label") === label,
