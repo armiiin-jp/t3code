@@ -164,6 +164,7 @@ import type { ComposerThreadTarget } from "../../composerDraftStore";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import type { SessionPhase } from "../../types";
 import type { DraftSessionState } from "../../composerDraftStore";
+import { draftSendGroup } from "../../lib/draftThreadGroup";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { useLogicalProjectEnvironments } from "../../hooks/useLogicalProjectEnvironments";
 import type { useDraftEnvironmentRouting } from "./useDraftEnvironmentRouting";
@@ -912,9 +913,7 @@ export function useComposerSend(input: ComposerSendInput) {
           stackedThreadToast({
             type: "warning",
             title: m(
-              msg("Start a {providerName} thread first", {
-                providerName: ctxSelectedProvider === "gapcode" ? "GapCode" : "Codex",
-              }),
+              msg`Start a ${{ providerName: ctxSelectedProvider === "gapcode" ? "GapCode" : "Codex" }} thread first`,
             ),
             description: m(msg("Send a message before you submit feedback.")),
           }),
@@ -1605,6 +1604,7 @@ export function useComposerSend(input: ComposerSendInput) {
     let backgroundDraftOpened = false;
     let turnStartSucceeded = false;
     if (failure === null && turnAttachmentsResult._tag === "Success") {
+      const sendGroup = draftSendGroup(draftThread?.group, environmentId);
       const bootstrap =
         isLocalDraftThread || baseBranchForWorktree
           ? {
@@ -1619,6 +1619,7 @@ export function useComposerSend(input: ComposerSendInput) {
                       branch: activeThreadBranch,
                       worktreePath: activeThread.worktreePath,
                       createdAt: activeThread.createdAt,
+                      ...(sendGroup ? { group: sendGroup } : {}),
                     },
                   }
                 : {

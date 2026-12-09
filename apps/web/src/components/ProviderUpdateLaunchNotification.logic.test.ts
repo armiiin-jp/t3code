@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
+import { Cause } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import {
+  EnvironmentId,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type ServerProvider,
+} from "@t3tools/contracts";
 
 import {
   canOneClickUpdateProviderCandidate,
+  getProviderUpdateRunToastView,
   getProviderUpdateSidebarPillView,
   isProviderUpdateCandidate,
   isProviderSettingsUpdateCandidate,

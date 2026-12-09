@@ -33,14 +33,8 @@ export function feedbackBannerItem(
             const providerName = submission.provider === "gapcode" ? "GapCode" : "Codex";
             void writeTextToClipboard(submission.feedbackId, {
               target: `${providerName} feedback thread ID`,
-              unavailableMessage: msg(
-                "Clipboard API is unavailable while copying {providerName} feedback thread ID.",
-                { providerName },
-              ),
-              failureMessage: msg(
-                "Failed to copy {providerName} feedback thread ID to the clipboard.",
-                { providerName },
-              ),
+              unavailableMessage: msg`Clipboard API is unavailable while copying ${{ providerName }} feedback thread ID.`,
+              failureMessage: msg`Failed to copy ${{ providerName }} feedback thread ID to the clipboard.`,
             }).catch((error: unknown) => {
               toastManager.add({
                 type: "error",

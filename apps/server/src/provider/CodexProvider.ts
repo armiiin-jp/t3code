@@ -1365,7 +1365,7 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
       checkedAt,
       models: emptyModels,
       skills: [],
-      slashCommands: CODEX_SLASH_COMMANDS,
+      slashCommands: makeCodexSlashCommands(displayName, feedbackDescription),
       probe: {
         installed,
         version,
@@ -1388,7 +1388,7 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
       checkedAt,
       models: emptyModels,
       skills: [],
-      slashCommands: CODEX_SLASH_COMMANDS,
+      slashCommands: makeCodexSlashCommands(displayName, feedbackDescription),
       probe: {
         installed: true,
         version: null,

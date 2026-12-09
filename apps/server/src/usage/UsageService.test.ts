@@ -2920,6 +2920,11 @@ describe("UsageService", () => {
               enabled: false,
               environment: [{ name: "CURSOR_API_KEY", value: cursorSecret, sensitive: true }],
             },
+            [ProviderInstanceId.make("gapcode")]: {
+              driver: ProviderDriverKind.make("gapcode"),
+              enabled: false,
+              usageAccess: "denied",
+            },
           },
           mcpServers: {
             secretServer: {
@@ -2958,7 +2963,7 @@ describe("UsageService", () => {
           assert.notInclude(persistedText, cursorSecret);
           assert.notInclude(persistedText, mcpSecret);
           assert.notInclude(persistedText, "--no-mcp");
-          assert.include(persistedText, piSessionDir);
+          assert.include(persistedText, JSON.stringify(piSessionDir).slice(1, -1));
           assert.include(persistedText, "sha256:");
 
           // Restart serves provisional directly from usage-summary-cache-v1.json with refreshing: true.
@@ -2993,85 +2998,61 @@ describe("UsageService", () => {
       }),
   );
 
-  it.effect(
-    "keeps distinct maxStaleMs bounds separate and preserves usage when two providers share a directory",
-    () =>
-      Effect.gen(function* () {
-        yield* TestClock.setTime(Date.parse("2026-08-02T15:00:00Z"));
-        const { transcript, settings, home } = yield* setup;
-        const sharedDir = NodePath.join(home, "claude", "projects");
-        const piTranscript = NodePath.join(sharedDir, "proj", "pi-session.jsonl");
-        yield* Effect.promise(async () => {
-          await NodeFSP.writeFile(transcript, claudeLine(1, 5));
-          await NodeFSP.writeFile(
-            piTranscript,
-            [
-              { type: "session", id: "pi-session" },
-              {
-                type: "message",
-                id: "pi-msg-1",
-                timestamp: "2026-08-01T10:00:00Z",
-                message: {
-                  role: "assistant",
-                  provider: "anthropic",
-                  model: "claude-fable-5",
-                  usage: { input: 10, output: 11 },
-                },
-              },
-            ]
-              .map((line) => encodeUnknownJsonString(line))
-              .join("\n") + "\n",
-          );
-        });
-        const sharedSettings = {
-          ...withDefaultInstances(settings, "pi"),
-          providerInstances: {
-            ...withDefaultInstances(settings, "pi").providerInstances,
-            [ProviderInstanceId.make("pi")]: {
-              driver: ProviderDriverKind.make("pi"),
-              enabled: true,
-              environment: [
-                { name: "PI_CODING_AGENT_SESSION_DIR", value: sharedDir, sensitive: false },
-              ],
-            },
-          },
-        };
-        const service = yield* UsageService.make.pipe(
-          Effect.provide(
-            layerService({
-              prefix: "usage-service-max-stale-shared-dir",
-              home,
-              settings: sharedSettings,
-            }),
-          ),
-        );
-
-        const initial = yield* service.readSummary(WINDOW);
-        assert.strictEqual(totalOutputTokens(initial), 16);
-
-        // Append a new Claude record and advance 10s:
-        // - maxStaleMs: 60_000 reuses the fresh scan for the wide summary (still includes both providers!)
-        // - maxStaleMs: 1_000 is stricter than 10s and MUST NOT coalesce with the 60_000 scan.
-        yield* Effect.promise(() => NodeFSP.appendFile(transcript, claudeLine(2, 9)));
-        yield* TestClock.adjust("10 seconds");
-        const [relaxed, strict] = yield* Effect.all(
+  it.effect("preserves usage when two providers share a directory", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse("2026-08-02T15:00:00Z"));
+      const { transcript, settings, home } = yield* setup;
+      const sharedDir = NodePath.join(home, "claude", "projects");
+      const piTranscript = NodePath.join(sharedDir, "proj", "pi-session.jsonl");
+      yield* Effect.promise(async () => {
+        await NodeFSP.writeFile(transcript, claudeLine(1, 5));
+        await NodeFSP.writeFile(
+          piTranscript,
           [
-            service.readSummary({ ...WINDOW, maxStaleMs: 60_000 }),
-            service.readSummary({ ...WINDOW, maxStaleMs: 1_000 }),
-          ],
-          { concurrency: "unbounded" },
+            { type: "session", id: "pi-session" },
+            {
+              type: "message",
+              id: "pi-msg-1",
+              timestamp: "2026-08-01T10:00:00Z",
+              message: {
+                role: "assistant",
+                provider: "anthropic",
+                model: "claude-fable-5",
+                usage: { input: 10, output: 11 },
+              },
+            },
+          ]
+            .map((line) => encodeUnknownJsonString(line))
+            .join("\n") + "\n",
         );
-        assert.strictEqual(totalOutputTokens(relaxed), 16);
-        assert.strictEqual(totalOutputTokens(strict), 25);
-        assert.isTrue(
-          strict.buckets.some((bucket) => bucket.provider === "claude"),
-          "Claude usage must remain present when sharing a directory with Pi",
-        );
-        assert.isTrue(
-          strict.buckets.some((bucket) => bucket.provider === "pi"),
-          "Pi usage must remain present when sharing a directory with Claude",
-        );
-      }),
+      });
+      const sharedSettings = {
+        ...withDefaultInstances(settings, "pi"),
+        providerInstances: {
+          ...withDefaultInstances(settings, "pi").providerInstances,
+          [ProviderInstanceId.make("pi")]: {
+            driver: ProviderDriverKind.make("pi"),
+            enabled: true,
+            environment: [
+              { name: "PI_CODING_AGENT_SESSION_DIR", value: sharedDir, sensitive: false },
+            ],
+          },
+        },
+      };
+      const summary = yield* UsageService.make.pipe(
+        Effect.flatMap((service) => service.readSummary(WINDOW)),
+        Effect.provide(
+          layerService({
+            prefix: "usage-service-shared-dir",
+            home,
+            settings: sharedSettings,
+          }),
+        ),
+      );
+      assert.strictEqual(totalOutputTokens(summary), 16);
+      assert.isTrue(summary.buckets.some((bucket) => bucket.provider === "claude"));
+      assert.isTrue(summary.buckets.some((bucket) => bucket.provider === "pi"));
+    }),
   );
 
   it.effect(

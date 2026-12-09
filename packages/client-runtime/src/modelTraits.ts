@@ -88,14 +88,12 @@ export function getServiceTierSpeedDisplay(
   );
   const fastTier = descriptor.options.find(({ label }) => label === "Fast");
   const ultrafastTier = descriptor.options.find(({ label }) => label === "Ultrafast");
-  if (
-    !(
-      (standardTier && currentValue === standardTier.id) ||
-      (fastTier && currentValue === fastTier.id) ||
-      (ultrafastTier && currentValue === ultrafastTier.id) ||
-      (currentValue === "default" && (fastTier || ultrafastTier))
-    )
-  ) {
+  if (!(
+    (standardTier && currentValue === standardTier.id) ||
+    (fastTier && currentValue === fastTier.id) ||
+    (ultrafastTier && currentValue === ultrafastTier.id) ||
+    (currentValue === "default" && (fastTier || ultrafastTier))
+  )) {
     return null;
   }
 
@@ -105,7 +103,7 @@ export function getServiceTierSpeedDisplay(
   return {
     label:
       descriptor.options.find(({ id }) => id === currentValue)?.label ??
-      mFallback(msg("Standard", { $context: "model speed" })),
+      mFallback(msg({ context: "model speed" })`Standard`),
     speedLabel,
     speedIcon: isUltrafast ? "ultrafast" : isFast ? "fast" : null,
   };
