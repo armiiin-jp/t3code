@@ -4,19 +4,19 @@ This is the handoff list for changes added to this fork that are not part of
 upstream `main`. Review each item when syncing upstream or preparing a release. Update this inventory whenever a custom change is added or removed: change the grid entry and its matching section together.
 Some changes adapt upstream code so these features keep working after refactors.
 
-Fork-specific behavior reconciled against upstream `main` at `c094e3bff9`, synced through sync commit `4014afa318`, and integrated into `custom/main` on 2026-12-09.
+Fork-specific behavior reconciled against upstream `main` at `1dec48e1f2`, synced through sync commit `2d0330c9ba`, and integrated into `custom/main` on 2026-12-09.
 
 ## Change inventory
 
-| Change                             | Description                                                                                                          |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| GapCode provider                   | Adds GapCode as a distinct provider and preserves its identity through the shared Codex app-server adapter.          |
-| GapCode account isolation          | Gives each additional instance its own home, GapGPT sign-in, and matching session usage.                             |
-| GapCode service tier               | Shares Codex service-tier indicators and exposes GapCode tier selection in the composer footer.                      |
-| RTL and mixed-script text          | Adds automatic direction fallback and RTL-aware placeholder alignment to the composer.                               |
-| Custom-theme environment artwork   | Enables Dev and Nightly artwork previews for user-created themes using their accent color.                           |
-| Publish-me project skill           | Publishes Windows-only Nightly installers above the feed floor and Windows/Linux Stable assets.                      |
-| Smaller UI and maintenance changes | Preserves provider-label, feedback, Windows packaging with a 160-file limit, local-tooling, and upstream-sync fixes. |
+| Change                             | Description                                                                                                                |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| GapCode provider                   | Adds GapCode as a distinct provider and preserves its identity through the shared Codex app-server adapter.                |
+| GapCode account isolation          | Gives each additional instance its own home, GapGPT sign-in, and matching session usage.                                   |
+| GapCode service tier               | Shares Codex service-tier indicators and exposes GapCode tier selection in the composer footer.                            |
+| RTL and mixed-script text          | Adds automatic direction fallback and RTL-aware placeholder alignment to the composer.                                     |
+| Custom-theme environment artwork   | Enables Dev and Nightly artwork previews for user-created themes using their accent color.                                 |
+| Publish-me project skill           | Publishes Windows-only Nightly installers above the feed floor and Windows/Linux Stable assets.                            |
+| Smaller UI and maintenance changes | Preserves provider-label, feedback, Windows packaging and post-pack locking fixes, local-tooling, and upstream-sync fixes. |
 
 ## Detailed changes
 
@@ -98,6 +98,9 @@ Fork-specific behavior reconciled against upstream `main` at `c094e3bff9`, synce
 - Unpack Windows server ASAR native `.dll`, `.exe`, `.so`, and `.dylib` files
   from both the archive root and subdirectories, and allow the 160-file packaged
   payload limit.
+- Pause briefly after generating the server bytecode cache with the packaged
+  Windows executable, so Electron Builder can edit that executable's resources
+  after Windows releases its image lock.
 - Ignore the local `.tools/` directory so a folder-specific Node installation
   does not enter commits.
 - `.github/workflows/sync-upstream.yml` updates this fork's `main` from the
