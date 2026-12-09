@@ -13,7 +13,6 @@ Fork-specific behavior reconciled against upstream `main` at `29426f3f6a`, synce
 | GapCode provider                   | Adds GapCode as a distinct provider and preserves its identity through the shared Codex app-server adapter.          |
 | GapCode account isolation          | Gives each additional instance its own home, GapGPT sign-in, and matching session usage.                             |
 | GapCode service tier               | Shares Codex service-tier indicators and exposes GapCode tier selection in the composer footer.                      |
-| Composer motion and controls       | Adds scroll-aware composer collapse, smooth transitions, and responsive footer controls.                             |
 | RTL and mixed-script text          | Adds automatic direction fallback and RTL-aware placeholder alignment to the composer.                               |
 | Custom-theme environment artwork   | Enables Dev and Nightly artwork previews for user-created themes using their accent color.                           |
 | Publish-me project skill           | Publishes Windows x64 desktop installers and Linux x64/arm64 CLI runtimes above the Nightly feed floor.              |
@@ -71,18 +70,6 @@ Fork-specific behavior reconciled against upstream `main` at `29426f3f6a`, synce
   instance's home, and read transcript usage from that same home.
 - Keep the provider card's GapGPT sign-in action and onboarding login command
   aligned with the selected instance home.
-
-## Composer motion and controls
-
-- On desktop threads with a scrolling conversation, the composer can collapse
-  into its resting layout while scrolling and expand again near the latest
-  message or when focused. Keep the scroll eligibility rules and expanded
-  states for multiline prompts and extra composer controls.
-- Keep the smooth height and control transitions between expanded and resting
-  layouts. Handle context-strip arrival and control timing without adding
-  continuous animation.
-- Keep the composer footer/action-control layout and its responsive compact
-  behavior.
 
 ## Right-to-left and mixed-script text
 

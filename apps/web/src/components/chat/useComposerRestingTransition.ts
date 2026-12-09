@@ -1,9 +1,5 @@
 import { observeResize } from "~/lib/observeResize";
-import {
-  resolveComposerRestingControlsArrivalTiming,
-  shouldAnimateComposerContextStripArrival,
-  shouldAnimateComposerRestingTransition,
-} from "../composerFooterLayout";
+import { shouldAnimateComposerRestingTransition } from "../composerFooterLayout";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 const COMPOSER_RESTING_TRANSITION_CLEANUP_BUFFER_MS = 50;
@@ -14,13 +10,12 @@ export function useComposerRestingTransition(
   isCollapsed: boolean,
   restingControlsRef: React.RefObject<HTMLDivElement | null>,
   onOverlayHeightChange: (height: number) => void,
-  motionAllowed: boolean,
+  animationsActive: boolean,
   animationDurationMs: number,
 ) {
   const elementRef = useRef<HTMLDivElement>(null);
   const isCollapsedRef = useRef(isCollapsed);
   const previousCollapsedRef = useRef(isCollapsed);
-  const previousContextStripVisibleRef = useRef<boolean | null>(null);
   const previousHeightRef = useRef<number | null>(null);
   const previousContentOffsetsRef = useRef<{
     promptFromTop: number | null;
@@ -143,12 +138,6 @@ export function useComposerRestingTransition(
     const overlay = element.closest<HTMLElement>('[data-chat-composer-overlay="true"]');
     const overlayRect = overlay?.getBoundingClientRect();
     const overlayHeight = overlayRect?.height ?? null;
-    const contextStrip =
-      overlay?.querySelector<HTMLElement>('[data-slot="composer-context-strip"]') ?? null;
-    const contextStripIsVisible =
-      contextStrip !== null &&
-      contextStrip.getClientRects().length > 0 &&
-      getComputedStyle(contextStrip).visibility !== "hidden";
     if (overlayHeight !== null) {
       onOverlayHeightChange(overlayHeight);
     }
@@ -169,7 +158,7 @@ export function useComposerRestingTransition(
 
     if (
       shouldAnimate &&
-      motionAllowed &&
+      animationsActive &&
       previousHeight !== null &&
       Math.abs(previousHeight - nextHeight) >= 0.5
     ) {
@@ -295,36 +284,13 @@ export function useComposerRestingTransition(
           );
         }
 
-        const contextStripEntered = shouldAnimateComposerContextStripArrival({
-          isCollapsing: nextIsCollapsed,
-          contextStripIsVisible,
-          wasContextStripVisible: previousContextStripVisibleRef.current,
-        });
-        if (contextStripEntered && contextStrip) {
-          stateChangeAnimations.push(
-            contextStrip.animate(
-              [
-                { opacity: 0, transform: "translateY(4px)" },
-                { opacity: 1, transform: "none" },
-              ],
-              { duration, easing: COMPOSER_RESTING_TRANSITION_EASING },
-            ),
-          );
-        }
-
         const arrivingControls = nextIsCollapsed
-          ? contextStripEntered
-            ? null
-            : restingControlsRef.current
+          ? restingControlsRef.current
           : element.querySelector<HTMLElement>('[data-chat-composer-controls="footer"]');
         if (arrivingControls && !continuousControls) {
           const drift = nextIsCollapsed
             ? -COMPOSER_RESTING_CONTROLS_ARRIVAL_DRIFT_PX
             : COMPOSER_RESTING_CONTROLS_ARRIVAL_DRIFT_PX;
-          const arrivalTiming = resolveComposerRestingControlsArrivalTiming({
-            durationMs: duration,
-            isCollapsing: nextIsCollapsed,
-          });
           stateChangeAnimations.push(
             arrivingControls.animate(
               [
@@ -332,8 +298,8 @@ export function useComposerRestingTransition(
                 { opacity: 1, transform: "none" },
               ],
               {
-                duration: arrivalTiming.durationMs,
-                delay: arrivalTiming.delayMs,
+                duration: nextIsCollapsed ? duration : duration / 2,
+                delay: nextIsCollapsed ? 0 : duration / 2,
                 fill: "backwards",
                 easing: COMPOSER_RESTING_TRANSITION_EASING,
               },
@@ -397,7 +363,6 @@ export function useComposerRestingTransition(
 
     previousCollapsedRef.current = nextIsCollapsed;
     previousHeightRef.current = nextHeight;
-    previousContextStripVisibleRef.current = contextStripIsVisible;
     previousContentOffsetsRef.current = {
       promptFromTop: nextPromptTop === null ? null : nextPromptTop - nextRect.top,
       promptHeight: nextPromptRect?.height ?? null,
