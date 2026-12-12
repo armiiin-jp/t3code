@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- test fixtures use temporary native paths and platform data
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeOS from "node:os";
@@ -32,12 +32,14 @@ import { gapCodeUsageReader } from "./codexUsage.ts";
 const layerDeps = ServerConfig.layerTest(process.cwd(), {
   prefix: "t3-gapcode-driver-maintenance-",
 }).pipe(
-  Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-  Layer.provideMerge(IdAllocator.layer),
+  Layer.provideMerge(
+    Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NodeCrypto.layerSecureRandom),
+  ),
+  Layer.provideMerge(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
   Layer.provideMerge(McpProviderSessions.layer),
   Layer.provideMerge(PortScanner.layerTest),
   Layer.provideMerge(
-    Layer.mock(CodexAdapterV2.CodexAppServerClientFactory)({
+    Layer.succeed(CodexAdapterV2.CodexAppServerClientFactory, {
       open: () => Effect.die("Maintenance resolution must not open a GapCode session"),
     }),
   ),
@@ -45,11 +47,24 @@ const layerDeps = ServerConfig.layerTest(process.cwd(), {
   Layer.provideMerge(ModelManifest.layerTest),
   Layer.provideMerge(ResetCreditCoordinator.layerTest),
   Layer.provideMerge(
-    Layer.mock(BackgroundPolicy.BackgroundPolicy)({
+    Layer.succeed(BackgroundPolicy.BackgroundPolicy, {
+      reportClientActivity: () => Effect.void,
+      removeRpcClient: () => Effect.void,
+      snapshot: Effect.die("Disabled GapCode must not read background policy state"),
       shouldRunScopeWork: () => Effect.succeed(false),
+      shouldRunOpportunisticWork: Effect.succeed(false),
+      shouldRunHostWork: Effect.succeed(false),
     }),
   ),
-  Layer.provideMerge(Layer.mock(ServerSecretStore.ServerSecretStore)({})),
+  Layer.provideMerge(
+    Layer.succeed(ServerSecretStore.ServerSecretStore, {
+      get: () => Effect.die("Disabled GapCode must not read secrets"),
+      set: () => Effect.die("Disabled GapCode must not write secrets"),
+      create: () => Effect.die("Disabled GapCode must not create secrets"),
+      getOrCreateRandom: () => Effect.die("Disabled GapCode must not create secrets"),
+      remove: () => Effect.die("Disabled GapCode must not remove secrets"),
+    }),
+  ),
   Layer.provideMerge(
     Layer.succeed(
       ProviderEventLoggers.ProviderEventLoggers,

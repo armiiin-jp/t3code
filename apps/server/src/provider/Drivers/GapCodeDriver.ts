@@ -14,6 +14,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
+import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
@@ -182,6 +183,7 @@ export type GapCodeDriverEnv =
   | ModelCatalog.ModelCatalog
   | Path.Path
   | ResetCreditCoordinator.ResetCreditCoordinator
+  | Scope.Scope
   | ServerConfig.ServerConfig;
 
 export const GapCodeDriver: ProviderDriver<GapCodeSettings, GapCodeDriverEnv, Path.Path> = {
@@ -208,6 +210,7 @@ export const GapCodeDriver: ProviderDriver<GapCodeSettings, GapCodeDriverEnv, Pa
     const resetCreditCoordinator = yield* ResetCreditCoordinator.ResetCreditCoordinator;
     const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
     const modelCatalog = yield* ModelCatalog.ModelCatalog;
+    const providerScope = yield* Scope.Scope;
     const currentCatalog = modelCatalog.current(DRIVER_KIND);
     const processEnv = yield* mergeProviderInstanceEnvironment(environment);
     const providerEnv = { ...processEnv };
@@ -304,7 +307,7 @@ export const GapCodeDriver: ProviderDriver<GapCodeSettings, GapCodeDriverEnv, Pa
             providerEnv,
             undefined,
             PROVIDER_OPTIONS,
-          ),
+          ).pipe(Effect.provideService(Scope.Scope, providerScope)),
           currentCatalog,
           (draft, catalog) =>
             stampIdentity(
