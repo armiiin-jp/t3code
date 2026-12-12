@@ -98,9 +98,9 @@ Fork-specific behavior reconciled against upstream `main` at `82c52debf4`, synce
 - Unpack Windows server ASAR native `.dll`, `.exe`, `.so`, and `.dylib` files
   from both the archive root and subdirectories, and allow the 160-file packaged
   payload limit.
-- Pause briefly after generating the server bytecode cache with the packaged
-  Windows executable, so Electron Builder can edit that executable's resources
-  after Windows releases its image lock.
+- Pause for five seconds after generating the server bytecode cache with the
+  packaged Windows executable, so Electron Builder can edit that executable's
+  resources after Windows releases its image lock.
 - Ignore the local `.tools/` directory so a folder-specific Node installation
   does not enter commits.
 - `.github/workflows/sync-upstream.yml` updates this fork's `main` from the

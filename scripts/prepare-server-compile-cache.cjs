@@ -70,7 +70,7 @@ module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => 
     throw new Error(`Server compile cache generation failed: ${result.error || result.stderr}`);
   if (electronPlatformName === "win32") {
     // Electron Builder edits this executable immediately after afterPack; Windows can briefly retain its image lock after the child exits.
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 5000));
   }
   console.log("[server-compile-cache] Prepared server bytecode with packaged Electron");
 };
