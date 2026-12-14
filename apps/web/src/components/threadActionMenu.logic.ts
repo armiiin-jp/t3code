@@ -3,8 +3,10 @@ import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled"
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "../i18n/messages";
+import type { OpenFolderId } from "../projectFolderMenu";
 
 export type ThreadActionMenuId =
+  | OpenFolderId
   | "find"
   | "popout"
   | "new-thread-on-branch"
@@ -41,6 +43,7 @@ export type ThreadActionMenuId =
 export type GroupMenuId = "groups" | "group" | `group:${string}` | "ungroup";
 
 export type DraftActionMenuId =
+  | OpenFolderId
   | "copy"
   | "copy-path"
   | "copy-branch"
@@ -50,12 +53,14 @@ export type DraftActionMenuId =
 export function buildDraftActionMenuItems(
   options: {
     readonly hasPath: boolean;
+    readonly folderItems?: readonly ContextMenuItem<OpenFolderId>[];
     readonly hasBranch: boolean;
     readonly hasProject: boolean;
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<ContextMenuItem<DraftActionMenuId>> {
   return [
+    ...(options.folderItems ?? []),
     {
       id: "copy",
       label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
@@ -102,6 +107,7 @@ export function buildDraftActionMenuItems(
 }
 
 export interface ThreadActionMenuState {
+  readonly folderItems?: readonly ContextMenuItem<OpenFolderId>[];
   readonly canOperate: boolean;
   /** Settle, snooze and their undo stay available until the host denies the operate scope. */
   readonly canTriage?: boolean;
@@ -507,6 +513,7 @@ export function buildSidebarThreadMenuItems(
         label: resolve(msg({ context: "submenu of other things to copy" })`Copy other`),
         children: copyChildren(state.branch, resolve).map(({ icon: _icon, ...child }) => child),
       },
+      ...(state.folderItems ?? []).map(({ icon: _icon, ...item }) => item),
     ],
     [
       {
@@ -686,6 +693,7 @@ export function buildThreadActionMenuItems(
       icon: "copy",
       children: copyChildren(state.branch, resolve),
     },
+    ...(state.folderItems ?? []),
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {
       id: "archive",

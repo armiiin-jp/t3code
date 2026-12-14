@@ -32,6 +32,7 @@ import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
+import { projectFolderMenu } from "~/projectFolderMenu";
 import { useProjects } from "../../state/entities";
 import { threadEnvironment } from "../../state/threads";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
@@ -57,6 +58,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
   activeThreadId: ThreadId;
+  worktreePath?: string | null;
   activeThreadTitle: string;
   activeThreadLinkOrigin?: string | null | undefined;
   isServerThread: boolean;
@@ -83,6 +85,7 @@ function resolveRenameCommit(input: {
 export const ChatHeader = memo(function ChatHeader({
   activeThreadEnvironmentId,
   activeThreadId,
+  worktreePath,
   activeThreadTitle,
   activeThreadLinkOrigin,
   isServerThread,
@@ -248,14 +251,19 @@ export const ChatHeader = memo(function ChatHeader({
     if (!isServerThread) {
       const api = readLocalApi();
       if (!api) return;
+      const folders = projectFolderMenu(activeProject ? [activeProject] : [], worktreePath);
       void api.contextMenu
         .show(
-          [{ id: "project-settings", label: gt`Project settings`, icon: "settings" }],
+          [
+            ...folders.items,
+            { id: "project-settings", label: gt`Project settings`, icon: "settings" },
+          ],
           { x: event.clientX, y: event.clientY },
           contextMenuSourceOf(event),
         )
         .then((action) => {
           if (action === "project-settings") onOpenProjectSettings?.();
+          else folders.run(action);
         });
       return;
     }

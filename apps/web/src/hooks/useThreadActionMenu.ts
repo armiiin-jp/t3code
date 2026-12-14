@@ -47,6 +47,7 @@ import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHand
 import { threadEnvironment } from "../state/threads";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
 import { readEnvironmentScope } from "../state/session";
+import { projectFolderMenu } from "../projectFolderMenu";
 import {
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
@@ -155,7 +156,13 @@ export function useThreadActionMenu(input: {
     const groups = joinableGroups([thread]);
     // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
     const wasPoppedOut = isThreadPoppedOut(threadRef);
+    const project = projects.find(
+      (candidate) =>
+        candidate.environmentId === thread.environmentId && candidate.id === thread.projectId,
+    );
+    const folders = projectFolderMenu(project ? [project] : [], thread.worktreePath);
     const items = buildThreadActionMenuItems({
+      folderItems: folders.items,
       canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
       canTriage: threadTriagePermitted(threadRef.environmentId),
       canFind: onFind !== undefined,
@@ -200,6 +207,7 @@ export function useThreadActionMenu(input: {
         );
         return;
       }
+      if (action.startsWith("open-folder:")) return folders.run(action);
       if (action.startsWith("snooze:")) {
         const preset =
           action === "snooze:custom"
@@ -256,10 +264,6 @@ export function useThreadActionMenu(input: {
           });
           return;
         case "project-settings": {
-          const project = projects.find(
-            (candidate) =>
-              candidate.environmentId === thread.environmentId && candidate.id === thread.projectId,
-          );
           if (!project) return;
           const projectKey =
             logicalProjectKeyByPhysicalKey.get(derivePhysicalProjectKey(project)) ??
