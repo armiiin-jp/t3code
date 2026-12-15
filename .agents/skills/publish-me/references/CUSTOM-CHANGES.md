@@ -29,6 +29,8 @@ Fork-specific behavior reconciled against upstream `main` at `345d1994c0` on 202
 - Keep GapCode on the shared Codex app-server adapter so protocol-compatible
   features, including thread-scoped MCP servers and disabled skills, apply to
   GapCode without duplicating the adapter logic.
+- Provide GapCode's live model catalog to the shared adapter so model selection
+  and native turn settings use GapCode's published models and defaults.
 - Stamp native provider threads and their IDs with the configured adapter
   driver, so GapCode threads reopen through GapCode instead of being rejected
   as Codex threads on the next turn.
