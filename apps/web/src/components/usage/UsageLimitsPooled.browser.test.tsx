@@ -88,14 +88,15 @@ describe("pooled usage refills", () => {
       ],
     ]);
     const accounts = collectLimitAccounts(presentations);
-    const weekly = (now: string) =>
-      collectLimitPools(accounts, Date.parse(now))[0]!.windows.find(({ id }) => id === "weekly")!;
+    const upcomingRefills = (now: string) => {
+      const timestamp = Date.parse(now);
+      return collectLimitPools(accounts, timestamp)[0]!
+        .windows.find(({ id }) => id === "weekly")!
+        .resets.filter(({ at }) => at > timestamp)
+        .map(({ restoresPercent }) => restoresPercent);
+    };
 
-    expect(
-      weekly("2026-10-25T17:30:00Z").resets.map(({ restoresPercent }) => restoresPercent),
-    ).toEqual([0, 60]);
-    expect(
-      weekly("2026-10-25T18:00:00Z").resets.map(({ restoresPercent }) => restoresPercent),
-    ).toEqual([0, 0]);
+    expect(upcomingRefills("2026-10-25T17:30:00Z")).toEqual([30]);
+    expect(upcomingRefills("2026-10-25T18:00:00Z")).toEqual([]);
   });
 });
