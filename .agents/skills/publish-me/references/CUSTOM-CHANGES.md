@@ -4,7 +4,7 @@ This is the handoff list for changes added to this fork that are not part of
 upstream `main`. Review each item when syncing upstream or preparing a release. Update this inventory whenever a custom change is added or removed: change the grid entry and its matching section together.
 Some changes adapt upstream code so these features keep working after refactors.
 
-Fork-specific behavior reconciled against upstream `main` at `ee29b65fd1`, synced through fork `main` commit `785a6e8746`, and integrated into `custom/main` on 2026-12-14.
+Fork-specific behavior reconciled against upstream `main` at `345d1994c0` on 2026-12-15.
 
 ## Change inventory
 
@@ -15,7 +15,6 @@ Fork-specific behavior reconciled against upstream `main` at `ee29b65fd1`, synce
 | GapCode service tier               | Shares Codex service-tier indicators and exposes GapCode tier selection in the composer footer.                            |
 | RTL and mixed-script text          | Adds automatic direction fallback and RTL-aware placeholder alignment to the composer.                                     |
 | Custom-theme environment artwork   | Enables Dev and Nightly artwork previews for user-created themes using their accent color.                                 |
-| Project folder menus               | Opens local project folders in the system file manager from either sidebar mode and the chat breadcrumb.                   |
 | Publish-me project skill           | Publishes Windows-only Nightly installers above the feed floor and Windows/Linux Stable assets.                            |
 | Smaller UI and maintenance changes | Preserves provider-label, feedback, Windows packaging and post-pack locking fixes, local-tooling, and upstream-sync fixes. |
 
@@ -88,12 +87,6 @@ Fork-specific behavior reconciled against upstream `main` at `ee29b65fd1`, synce
   built-in theme artwork and identification modes.
 - A startup T3 icon accent glow was removed by commit `44796f790e`; it is not
   active on this branch.
-
-## Project folder menus
-
-- Preserve `apps/web/src/projectFolderMenu.ts` and its use in the sidebar, chat header, and thread and draft menus. Match the surrounding icons and keep the flat thread menu text-only.
-- Open a single folder directly. For multiple local checkouts or tracked folders, offer each distinct path once. Show full paths when folder names collide. Worktree threads open only their own checkout.
-- Use the host's existing file manager command. Hide the action for scratch projects, remote connections, missing permissions, and unavailable file managers.
 
 ## Smaller UI and maintenance changes
 

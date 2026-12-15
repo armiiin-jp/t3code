@@ -251,7 +251,7 @@ export const ChatHeader = memo(function ChatHeader({
     if (!isServerThread) {
       const api = readLocalApi();
       if (!api) return;
-      const folders = projectFolderMenu(activeProject ? [activeProject] : [], worktreePath);
+      const folders = projectFolderMenu(activeProject ? [activeProject] : [], worktreePath, gt);
       void api.contextMenu
         .show(
           [

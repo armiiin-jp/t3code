@@ -6,10 +6,10 @@ import {
   type EnvironmentId,
 } from "@t3tools/contracts";
 import { fileBasename } from "@t3tools/shared/path";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
 import { toastManager } from "./components/ui/toast";
-import { m } from "./i18n/messages";
+import type { MessageResolver } from "./i18n/messages";
 import { getLocalFileManagerName } from "./lib/utils";
 import { remoteOpenResolutionAtom } from "./remoteOpen";
 import { appAtomRegistry } from "./rpc/atomRegistry";
@@ -31,7 +31,11 @@ function localFileManager(environmentId: EnvironmentId) {
     : null;
 }
 
-export function projectFolderMenu(projects: readonly Project[], worktreePath?: string | null) {
+export function projectFolderMenu(
+  projects: readonly Project[],
+  worktreePath?: string | null,
+  resolve: MessageResolver = mSource,
+) {
   const targets = new Map<string, EnvironmentId>();
   for (const project of projects) {
     const config = localFileManager(project.environmentId);
@@ -52,7 +56,7 @@ export function projectFolderMenu(projects: readonly Project[], worktreePath?: s
     items.push({
       id: folders.length > 1 ? "open-folder" : "open-folder:0",
       icon: "folder",
-      label: m(msg`Open in ${{ app }}`),
+      label: resolve(msg`Open in ${{ app }}`),
       ...(folders.length > 1
         ? {
             children: folders.map(([path], index) => ({
@@ -81,7 +85,7 @@ export function projectFolderMenu(projects: readonly Project[], worktreePath?: s
       if (result._tag === "Failure")
         toastManager.add({
           type: "error",
-          title: m(msg`Could not open in ${{ editor: app }}`),
+          title: resolve(msg`Could not open in ${{ editor: app }}`),
           description: cwd,
         });
     });
