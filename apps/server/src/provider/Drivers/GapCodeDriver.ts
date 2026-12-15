@@ -476,6 +476,12 @@ export const GapCodeDriver: ProviderDriver<GapCodeSettings, GapCodeDriverEnv, Pa
       {
         driver: DRIVER_KIND,
         onUsageLimits: () => Queue.offer(refreshUsageLimitsQueue, undefined).pipe(Effect.asVoid),
+        models: currentCatalog.pipe(
+          Effect.map(
+            (catalog) =>
+              catalog?.models.map((model) => ModelCatalog.catalogServerModel(catalog, model)) ?? [],
+          ),
+        ),
       },
     ).pipe(
       Effect.mapError(
