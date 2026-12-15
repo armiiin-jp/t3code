@@ -4,6 +4,8 @@
  *
  * @module provider/Drivers/codexUsage
  */
+import { ServerConfig } from "../../config.ts";
+import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
 import type { CodexSettings, GapCodeSettings } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
@@ -553,7 +555,7 @@ export const gapCodeUsageFormat: TranscriptUsageFormat<CodexScanState> = {
 
 export const codexUsageReader: ProviderUsageReader<
   CodexSettings,
-  Path.Path | CodexUsageHistory.CodexUsageHistory
+  Path.Path | CodexUsageHistory.CodexUsageHistory | ServerConfig
 > = {
   kind: "transcripts",
   provider: "codex",
@@ -585,7 +587,11 @@ export const codexUsageReader: ProviderUsageReader<
     }
     return speeds;
   }),
-  directories: Effect.fn("codexUsageReader.directories")(function* ({ config, environment }) {
+  directories: Effect.fn("codexUsageReader.directories")(function* ({
+    instanceId,
+    config,
+    environment,
+  }) {
     // An undecodable config has no trustworthy home to read.
     if (config === undefined) return [];
     const path = yield* Path.Path;
@@ -595,7 +601,17 @@ export const codexUsageReader: ProviderUsageReader<
         ? { ...config, homePath: environmentHome }
         : config,
     );
-    return [{ dir: path.resolve(layout.sharedHomePath, "sessions") }];
+    const sessionsDir = path.resolve(layout.sharedHomePath, "sessions");
+    return [
+      {
+        dir: sessionsDir,
+        transcriptDirs: [
+          sessionsDir,
+          path.resolve(layout.sharedHomePath, "archived_sessions"),
+          CodexSampleUsage.instanceDirectory(path, (yield* ServerConfig).stateDir, instanceId),
+        ],
+      },
+    ];
   }),
 };
 

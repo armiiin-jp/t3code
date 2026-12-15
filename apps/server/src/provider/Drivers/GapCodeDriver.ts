@@ -24,9 +24,9 @@ import * as ServerConfig from "../../config.ts";
 import { ProviderDriverError } from "../Errors.ts";
 import { applyCodexModelCatalog } from "../codexModelCatalog.ts";
 import {
-  createCodexAdapterV2,
-  type CodexAdapterV2DriverEnv,
-} from "../../orchestration-v2/Adapters/CodexAdapterV2.ts";
+  createCodexAdapter,
+  type CodexAdapterDriverEnv,
+} from "../../orchestration-v2/Adapters/CodexAdapter.ts";
 import * as ResetCreditCoordinator from "../resetCreditCoordinator.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveCommandPath } from "@t3tools/shared/shell";
@@ -173,7 +173,7 @@ function toCodexSettings(config: GapCodeSettings): CodexSettings {
 }
 
 export type GapCodeDriverEnv =
-  | CodexAdapterV2DriverEnv
+  | CodexAdapterDriverEnv
   | SecureRandom.SecureRandom
   | ProviderHost.ProviderHost
   | ChildProcessSpawner.ChildProcessSpawner
@@ -456,7 +456,7 @@ export const GapCodeDriver: ProviderDriver<GapCodeSettings, GapCodeDriverEnv, Pa
       Stream.runForEach(() => snapshot.refresh.pipe(Effect.ignoreCause({ log: true }))),
       Effect.forkScoped,
     );
-    const orchestrationAdapter = yield* createCodexAdapterV2(
+    const orchestrationAdapter = yield* createCodexAdapter(
       {
         instanceId,
         displayName,
@@ -471,7 +471,7 @@ export const GapCodeDriver: ProviderDriver<GapCodeSettings, GapCodeDriverEnv, Pa
           ...(homePath ? [{ name: "GAPCODE_HOME", value: homePath, sensitive: false }] : []),
         ],
         enabled,
-        config: effectiveConfig,
+        config: { ...effectiveConfig, homePath, shadowHomePath: "" },
       },
       {
         driver: DRIVER_KIND,

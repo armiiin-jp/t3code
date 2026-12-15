@@ -24,7 +24,7 @@ import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ModelManifest from "../ModelManifest.ts";
 import * as ProviderHostLive from "../ProviderHostLive.ts";
 import * as ResetCreditCoordinator from "../resetCreditCoordinator.ts";
-import * as CodexAdapterV2 from "../../orchestration-v2/Adapters/CodexAdapterV2.ts";
+import * as CodexAdapter from "../../orchestration-v2/Adapters/CodexAdapter.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import { GapCodeDriver } from "./GapCodeDriver.ts";
 import { gapCodeUsageReader } from "./codexUsage.ts";
@@ -39,7 +39,7 @@ const layerDeps = ServerConfig.layerTest(process.cwd(), {
   Layer.provideMerge(McpProviderSessions.layer),
   Layer.provideMerge(PortScanner.layerTest),
   Layer.provideMerge(
-    Layer.succeed(CodexAdapterV2.CodexAppServerClientFactory, {
+    Layer.succeed(CodexAdapter.CodexAppServerClientFactory, {
       open: () => Effect.die("Maintenance resolution must not open a GapCode session"),
     }),
   ),
