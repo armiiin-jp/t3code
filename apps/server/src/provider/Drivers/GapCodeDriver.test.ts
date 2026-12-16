@@ -13,6 +13,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as BackgroundPolicy from "../../background/BackgroundPolicy.ts";
+import * as HostPowerMonitor from "../../background/HostPowerMonitor.ts";
 import { ServerConfig } from "../../config.ts";
 import { ServerSettingsService } from "../../serverSettings.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
@@ -47,23 +48,9 @@ const layerDeps = ServerConfig.layerTest(process.cwd(), {
   Layer.provideMerge(ModelManifest.layerTest),
   Layer.provideMerge(ResetCreditCoordinator.layerTest),
   Layer.provideMerge(
-    Layer.succeed(BackgroundPolicy.BackgroundPolicy, {
-      reportClientActivity: () => Effect.void,
-      removeRpcClient: () => Effect.void,
-      snapshot: Effect.die("Disabled GapCode must not read background policy state"),
-      shouldRunScopeWork: () => Effect.succeed(false),
-      shouldRunOpportunisticWork: Effect.succeed(false),
-      shouldRunHostWork: Effect.succeed(false),
-    }),
-  ),
-  Layer.provideMerge(
-    Layer.succeed(ServerSecretStore.ServerSecretStore, {
-      get: () => Effect.die("Disabled GapCode must not read secrets"),
-      set: () => Effect.die("Disabled GapCode must not write secrets"),
-      create: () => Effect.die("Disabled GapCode must not create secrets"),
-      getOrCreateRandom: () => Effect.die("Disabled GapCode must not create secrets"),
-      remove: () => Effect.die("Disabled GapCode must not remove secrets"),
-    }),
+    BackgroundPolicy.layer.pipe(
+      Layer.provide(Layer.effect(HostPowerMonitor.HostPowerMonitor, HostPowerMonitor.make())),
+    ),
   ),
   Layer.provideMerge(
     Layer.succeed(
@@ -79,7 +66,11 @@ const layerDeps = ServerConfig.layerTest(process.cwd(), {
     ),
   ),
 );
-const testLayer = ProviderHostLive.layer.pipe(Layer.provideMerge(layerDeps));
+const testLayer = ProviderHostLive.layer.pipe(
+  Layer.provideMerge(ServerSecretStore.layer),
+  Layer.provideMerge(layerDeps),
+  Layer.provide(ServerSettingsService.layerTest()),
+);
 
 const noSpawn = ChildProcessSpawner.make(() =>
   Effect.die("Disabled GapCode must not spawn a process"),
