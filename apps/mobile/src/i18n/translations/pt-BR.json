@@ -7169,7 +7169,16 @@
   "fa8574804caba656": ["Dormindo em ", ["step"]],
   "2f83677044ff3a39": ["Na fila de ", ["pool"]],
   "9857884318f5d36c": ["Executa ", ["run"]],
-  "b587ba15d20394a8": [["count"], " execuções em andamento"],
+  "9be4e622660e62f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " execução em andamento"],
+        "other": [["count"], " execuções em andamento"]
+      }
+    ]
+  ],
   "6826ad7049c1da32": "Aguardando",
   "3f4c4394275ba960": ["Aguardando ", ["step"]],
   "96e261ec462ae465": "Concluída",
@@ -8071,13 +8080,7 @@
   "82aeb2358dc16045": ["Aguardando ", ["groups"]],
   "1bd9dfcadea4c554": ["Executando ", ["groups"]],
   "5caab9cd43475707": ["Aguardando você · ", ["kind"]],
-  "ece450a743ee54dc": [
-    "Aguardando você · ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
+  "ece450a743ee54dc": ["Aguardando você · ", { "i": 1, "v": "v" }],
   "3e1325a7c4923f84": "Precisa de você",
   "94d9357656f20c22": ["Aguardando você · ", ["tasks"]],
   "d0a56145cb89b208": "Aguardando um subagente",
@@ -8107,7 +8110,12 @@
     ]
   ],
   "5b5ed7a7a3fd3c62": "Objetivo definido",
+  "50a7302620702fd1": "Enviando feedback para a OpenAI...",
+  "56b08973f1be2a25": "Feedback enviado para a OpenAI",
   "46192a8d0101dc1d": ["ID da thread: ", ["feedbackId"]],
+  "dd07bcf545851ad4": "Não foi possível enviar o feedback para a OpenAI",
+  "b194c0c461e28712": ["Feedback enviado para a OpenAI.\n\nID da thread: `", ["feedbackId"], "`"],
+  "a1dbcb6bfbe48af8": ["Não foi possível enviar o feedback para a OpenAI.\n\n", ["errorMessage"]],
   "7c3356f5c9b20257": "<1min",
   "99176868269d7231": "Mais",
   "9d8419ae066f8832": "Reordenar",
@@ -8369,11 +8377,22 @@
   "e6f8df86f9a695b1": "Compactação do contexto interrompida",
   "652d49a870f94e28": ["Contexto compactado de ", ["before"], " → ", ["after"], " tokens"],
   "16c02d4e869171fd": "Contexto compactado",
+  "5ef0f0c490befdec": ["Recusado · ", ["label"]],
+  "dd7a0e610bf902ea": ["Interrompido · ", ["label"]],
+  "9853fc48123a72bc": ["Falha · ", ["label"]],
   "72161971be7a78f6": "Executando comando",
   "0ab0a23e9ef2d537": "Comando com falha",
   "f1a5c9265c6696b0": "Comando recusado",
   "0e2fac3a29f00795": "Comando interrompido",
   "88a050751d858e0e": "Comando executado",
+  "07376fb60aafbb40": ["Recusado · ", ["path"]],
+  "fab434b13ad60559": ["Interrompido · ", ["path"]],
+  "ab679a5ba95bf9b2": ["Falha ao criar ", ["label"]],
+  "ff98175d9ea0ed3b": ["Falha ao editar ", ["label"]],
+  "2c35be7a859941f0": ["Criando ", ["label"]],
+  "be81ceabbb653b72": ["Editando ", ["label"]],
+  "0f8f5455c3cd666f": ["Criou ", ["label"]],
+  "e33b2780c2056117": ["Editou ", ["label"]],
   "c86bded629290a45": [
     [
       "count",
@@ -8456,7 +8475,6 @@
     ]
   ],
   "55be5bf2ac6ed38e": [["first"], " e ", ["second"]],
-  "b3b574a4fc90cc14": [["items"], " e ", ["last"]],
   "645318050ff9cf71": "Raciocínio",
   "fa44b4c161a9e427": ["Raciocínio (×", ["count"], ")"],
   "db156f54150910d9": [
@@ -13619,14 +13637,7 @@
   "9f93cd2411723c4a": "Toque e segure uma thread. Escolha “Mais” → “Adicionar ao grupo” ou, se já estiver em um grupo, “Mais” → “Grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
   "3842b7c563d94e76": "Toque e segure uma thread. Em “Mais” e depois “Organizar”, se aparecer, escolha “Adicionar ao grupo” ou “Mover para o grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
   "47cd1f3aafc890ef": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["shown"], " thread"],
-        "other": [["shown"], " threads"]
-      }
-    ]
+    ["count", "plural", { "one": [["shown"], " thread"], "other": [["shown"], " threads"] }]
   ],
   "5ca008b1629ffacb": ["Pull requests: ", ["count"]],
   "3e9a8eef15d24479": "Mostra as threads do grupo.",
@@ -14393,16 +14404,6 @@
     ["title"],
     "”."
   ],
-  "a1dcdfa0c4ac8e96": "Standard",
-  "93ddebaaae1348c7": ["Sending feedback to ", ["providerName"], "..."],
-  "881385f6ed80835a": ["Feedback sent to ", ["providerName"]],
-  "5a75146b4789bc4f": ["Could not send feedback to ", ["providerName"]],
-  "caa1378898333ee3": [
-    "Feedback sent to ",
-    ["providerName"],
-    ".\n\nThread ID: `",
-    ["feedbackId"],
-    "`"
-  ],
-  "4e0c63c6ac01eb4c": ["Could not send feedback to ", ["providerName"], ".\n\n", ["errorMessage"]]
+  "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
+  "184a922d82984a2b": "Essas instruções da habilidade deixariam a mensagem longa demais para enviar. Encurte o rascunho ou escolha uma habilidade mais curta."
 }

@@ -50,8 +50,8 @@ import { projectFolderMenu } from "../projectFolderMenu";
 import {
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
+  readProjects,
   readThreadShell,
-  useProjects,
 } from "../state/entities";
 import { usePrimaryEnvironmentId } from "../state/environments";
 import { readLocalApi } from "../localApi";
@@ -92,14 +92,8 @@ export function useThreadActionMenu(input: {
   const m = useMessages();
   const { threadRef, projectCwd, onStartRename, onFind, canShareWithGuest, shortcutLabel } = input;
   const router = useRouter();
-  const projects = useProjects();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
-  const logicalProjectKeyByPhysicalKey = buildPhysicalToLogicalProjectKeyMap({
-    projects,
-    settings: projectGroupingSettings,
-    primaryEnvironmentId,
-  });
   const {
     settleThread,
     unsettleThread,
@@ -180,7 +174,7 @@ export function useThreadActionMenu(input: {
         canSnoozeNow: canSnooze(thread, { now: now.toISOString() }),
         isRegeneratingTitle,
         isRunning: !threadRuntimeCanArchive(thread.runtime),
-        hasCompletedRun: canMarkLatestRunUnread(thread.latestRun),
+        hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
         supports,
         snoozePresets,
         canShareWithGuest,
@@ -269,7 +263,20 @@ export function useThreadActionMenu(input: {
           });
           return;
         case "project-settings": {
+<<<<<<< HEAD
+=======
+          const projects = readProjects();
+          const project = projects.find(
+            (candidate) =>
+              candidate.environmentId === thread.environmentId && candidate.id === thread.projectId,
+          );
+>>>>>>> fork/main
           if (!project) return;
+          const logicalProjectKeyByPhysicalKey = buildPhysicalToLogicalProjectKeyMap({
+            projects,
+            settings: projectGroupingSettings,
+            primaryEnvironmentId,
+          });
           const projectKey =
             logicalProjectKeyByPhysicalKey.get(derivePhysicalProjectKey(project)) ??
             deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings);
