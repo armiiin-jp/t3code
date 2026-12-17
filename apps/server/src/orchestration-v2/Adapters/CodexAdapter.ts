@@ -116,7 +116,11 @@ import * as CodexClient from "effect-codex-app-server/client";
 import * as CodexErrors from "effect-codex-app-server/errors";
 import * as CodexSchema from "effect-codex-app-server/schema";
 import * as Cause from "effect/Cause";
-import * as Context from "effect/Context";
+import {
+  CodexAppServerClientFactory,
+  type CodexAppServerClientFactoryShape,
+  type CodexAppServerClientOpenInput,
+} from "./CodexAdapterSupport.ts";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -1822,28 +1826,11 @@ type CodexSubAgentActivityItem = Extract<
   { readonly type: "subAgentActivity" }
 >;
 
-export interface CodexAppServerClientFactoryShape {
-  readonly open: (input: {
-    readonly driver?: ProviderDriverKind;
-    readonly instanceId: ProviderInstanceId;
-    readonly threadId: ThreadId;
-    readonly providerSessionId: OrchestrationV2ProviderSession["id"];
-    readonly runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy;
-    readonly settings: CodexSettings;
-    readonly environment: NodeJS.ProcessEnv;
-  }) => Effect.Effect<
-    CodexClient.CodexAppServerClient["Service"] & {
-      readonly windowsShellThreads?: Effect.Effect<ReadonlyArray<string>>;
-    },
-    ProviderAdapter.ProviderAdapterOpenSessionError,
-    Scope.Scope
-  >;
-}
-
-export class CodexAppServerClientFactory extends Context.Service<
+export {
   CodexAppServerClientFactory,
-  CodexAppServerClientFactoryShape
->()("t3/orchestration-v2/Adapters/CodexAdapter/CodexAppServerClientFactory") {}
+  type CodexAppServerClientFactoryShape,
+  type CodexAdapterDriverEnv,
+} from "./CodexAdapterSupport.ts";
 
 /** MCP startup grace in milliseconds; the 1 s default excludes cold npx/uvx servers from the first model request. */
 export const CODEX_THREAD_CONFIG = {
@@ -2249,113 +2236,92 @@ function isSensitiveCodexProtocolKey(key: string): boolean {
   );
 }
 
-export const layerAppServerClientFactory: Layer.Layer<
-  CodexAppServerClientFactory,
-  never,
+export const openCodexAppServerClient: (
+  input: CodexAppServerClientOpenInput,
+) => Effect.Effect<
+  Effect.Success<ReturnType<CodexAppServerClientFactoryShape["open"]>>,
+  ProviderAdapter.ProviderAdapterOpenSessionError,
+  | Scope.Scope
   | ChildProcessSpawner.ChildProcessSpawner
   | PortScanner.PortDiscovery
   | ProviderEventLoggers.ProviderEventLoggers
-> = Layer.effect(
-  CodexAppServerClientFactory,
-  Effect.gen(function* () {
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const { native: nativeEventLogger } = yield* ProviderEventLoggers.ProviderEventLoggers;
-    const agentScope = yield* AgentScope;
-    const portDiscovery = yield* PortScanner.PortDiscovery;
-
-    return CodexAppServerClientFactory.of({
-      open: Effect.fn("CodexAdapter.open")(function* (input) {
-        const scope = yield* Scope.Scope;
-        const environment = {
-          ...codexAppServerEnvironment(input.environment),
-          ...(input.settings.homePath ? { CODEX_HOME: input.settings.homePath } : {}),
-        };
-        const binaryPath = input.settings.binaryPath || "codex";
-        const args = yield* resolveCodexAppServerArgs({
-          binaryPath,
-          launchArgs: resolveCodexLaunchArgs(input.settings.launchArgs, input.environment),
-          cwd: yield* HostProcess.WorkingDirectory,
-          environment,
-        }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
-        const { command, unit } = yield* makeCodexAppServerSpawnCommand({
-          command: binaryPath,
-          args,
-          env: environment,
-          threadId: input.threadId,
-        }).pipe(Effect.provideService(AgentScope, agentScope));
-        // Finalizers run in reverse order: reap detached work after terminating the app-server.
-        if (unit !== undefined) yield* Scope.addFinalizer(scope, agentScope.stop(unit));
-        const handle = yield* spawner.spawn(command).pipe(
-          Effect.provideService(Scope.Scope, scope),
-          Effect.mapError(
-            (cause) =>
-              new ProviderAdapter.ProviderAdapterOpenSessionError({
-                driver: input.driver ?? CODEX_PROVIDER,
-                providerSessionId: input.providerSessionId,
-                cause,
-              }),
-          ),
-        );
-        yield* trackAgentProcess(
-          agentScope,
-          scope,
-          handle.pid,
-          String(input.driver ?? CODEX_PROVIDER),
-        );
-        if (unit !== undefined) yield* agentScope.hold(unit, handle.pid);
-        // Its shells carry each thread's T3CODE_THREAD_ID, so port discovery reads listeners' threads.
-        yield* Effect.acquireRelease(Effect.sync(portDiscovery.trackAgent), (release) =>
-          Effect.sync(release),
-        );
-        const protocolLogger = makeCodexAppServerProtocolLogger({
+> = Effect.fn("CodexAdapter.open")(function* (input: CodexAppServerClientOpenInput) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const { native: nativeEventLogger } = yield* ProviderEventLoggers.ProviderEventLoggers;
+  const agentScope = yield* AgentScope;
+  const portDiscovery = yield* PortScanner.PortDiscovery;
+  const scope = yield* Scope.Scope;
+  const environment = {
+    ...codexAppServerEnvironment(input.environment),
+    ...(input.settings.homePath ? { CODEX_HOME: input.settings.homePath } : {}),
+  };
+  const binaryPath = input.settings.binaryPath || "codex";
+  const args = yield* resolveCodexAppServerArgs({
+    binaryPath,
+    launchArgs: resolveCodexLaunchArgs(input.settings.launchArgs, input.environment),
+    cwd: yield* HostProcess.WorkingDirectory,
+    environment,
+  }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+  const { command, unit } = yield* makeCodexAppServerSpawnCommand({
+    command: binaryPath,
+    args,
+    env: environment,
+    threadId: input.threadId,
+  }).pipe(Effect.provideService(AgentScope, agentScope));
+  // Finalizers run in reverse order: reap detached work after terminating the app-server.
+  if (unit !== undefined) yield* Scope.addFinalizer(scope, agentScope.stop(unit));
+  const handle = yield* spawner.spawn(command).pipe(
+    Effect.provideService(Scope.Scope, scope),
+    Effect.mapError(
+      (cause) =>
+        new ProviderAdapter.ProviderAdapterOpenSessionError({
           driver: input.driver ?? CODEX_PROVIDER,
-          nativeEventLogger,
           providerSessionId: input.providerSessionId,
-        });
-        const clientOptions: CodexClient.CodexAppServerClientOptions =
-          protocolLogger === undefined
-            ? {}
-            : {
-                logIncoming: true,
-                logOutgoing: true,
-                logger: protocolLogger,
-              };
-        const context = yield* Layer.build(CodexClient.layerChildProcess(handle, clientOptions));
-        const client = yield* Effect.service(CodexClient.CodexAppServerClient).pipe(
-          Effect.provide(context),
-        );
-        const jobPids = agentScope.windowsJobPids;
-        if (unit === undefined || jobPids === undefined) return client;
-        return {
-          ...client,
-          windowsShellThreads: Effect.gen(function* () {
-            const binding = yield* WindowsProcessEnvironment.NativeBinding;
-            if (binding === null) return [];
-            // MCP servers also inherit T3CODE_THREAD_ID. Codex stamps CODEX_THREAD_ID on its shells.
-            const processes = WindowsProcessEnvironment.readNativeWindowsProcessEnvironments(
-              binding,
-              jobPids(unit),
-              "CODEX_THREAD_ID",
-            );
-            if (!processes) return [];
-            return [...processes.values()].flatMap(({ value }) => (value ? [value] : []));
-          }),
+          cause,
+        }),
+    ),
+  );
+  yield* trackAgentProcess(agentScope, scope, handle.pid, String(input.driver ?? CODEX_PROVIDER));
+  if (unit !== undefined) yield* agentScope.hold(unit, handle.pid);
+  // Its shells carry each thread's T3CODE_THREAD_ID, so port discovery reads listeners' threads.
+  yield* Effect.acquireRelease(Effect.sync(portDiscovery.trackAgent), (release) =>
+    Effect.sync(release),
+  );
+  const protocolLogger = makeCodexAppServerProtocolLogger({
+    driver: input.driver ?? CODEX_PROVIDER,
+    nativeEventLogger,
+    providerSessionId: input.providerSessionId,
+  });
+  const clientOptions: CodexClient.CodexAppServerClientOptions =
+    protocolLogger === undefined
+      ? {}
+      : {
+          logIncoming: true,
+          logOutgoing: true,
+          logger: protocolLogger,
         };
-      }),
-    });
-  }),
-);
-
-export type CodexAdapterDriverEnv =
-  | CodexAppServerClientFactory
-  | Digest.Digest
-  | FileSystem.FileSystem
-  | IdAllocator.IdAllocatorV2
-  | McpProviderSessions.McpProviderSessions
-  | Path.Path
-  | PortScanner.PortDiscovery
-  | ServerSettings.ServerSettingsService
-  | ServerConfig;
+  const context = yield* Layer.build(CodexClient.layerChildProcess(handle, clientOptions));
+  const client = yield* Effect.service(CodexClient.CodexAppServerClient).pipe(
+    Effect.provide(context),
+  );
+  const jobPids = agentScope.windowsJobPids;
+  if (unit === undefined || jobPids === undefined) return client;
+  return {
+    ...client,
+    windowsShellThreads: Effect.gen(function* () {
+      const binding = yield* WindowsProcessEnvironment.NativeBinding;
+      if (binding === null) return [];
+      // MCP servers also inherit T3CODE_THREAD_ID. Codex stamps CODEX_THREAD_ID on its shells.
+      const processes = WindowsProcessEnvironment.readNativeWindowsProcessEnvironments(
+        binding,
+        jobPids(unit),
+        "CODEX_THREAD_ID",
+      );
+      if (!processes) return [];
+      return [...processes.values()].flatMap(({ value }) => (value ? [value] : []));
+    }),
+  };
+});
 
 export const createCodexAdapter = Effect.fn("CodexAdapter.createCodexAdapter")(function* (
   {

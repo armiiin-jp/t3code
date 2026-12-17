@@ -132,6 +132,7 @@ export const CodexProviderCapabilities = {
 } satisfies OrchestrationV2ProviderCapabilities;
 
 export interface CodexAppServerClientOpenInput {
+  readonly driver?: ProviderDriverKind;
   readonly instanceId: ProviderInstanceId;
   readonly threadId: ThreadId;
   readonly providerSessionId: OrchestrationV2ProviderSession["id"];
@@ -187,7 +188,7 @@ export const layerAppServerClientFactory: Layer.Layer<
           try: () => import("./CodexAdapter.ts"),
           catch: (cause) =>
             new ProviderAdapter.ProviderAdapterOpenSessionError({
-              driver: CODEX_DRIVER_KIND,
+              driver: input.driver ?? CODEX_DRIVER_KIND,
               providerSessionId: input.providerSessionId,
               cause,
             }),
