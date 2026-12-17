@@ -150,6 +150,7 @@ export function useThreadActionMenu(input: {
     const groups = joinableGroups([thread]);
     // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
     const wasPoppedOut = isThreadPoppedOut(threadRef);
+    const projects = readProjects();
     const project = projects.find(
       (candidate) =>
         candidate.environmentId === thread.environmentId && candidate.id === thread.projectId,
@@ -263,14 +264,11 @@ export function useThreadActionMenu(input: {
           });
           return;
         case "project-settings": {
-<<<<<<< HEAD
-=======
           const projects = readProjects();
           const project = projects.find(
             (candidate) =>
               candidate.environmentId === thread.environmentId && candidate.id === thread.projectId,
           );
->>>>>>> fork/main
           if (!project) return;
           const logicalProjectKeyByPhysicalKey = buildPhysicalToLogicalProjectKeyMap({
             projects,
