@@ -76,7 +76,7 @@ export function providerInstanceGlyphs(text: string): string[] {
     .filter((glyph) => !/^[\p{M}\u200d]+$/u.test(glyph));
 }
 
-export function providerInstanceInitials(label: string): string {
+function providerInstanceWords(label: string): string[] {
   // Punctuation separates words so "Codex (hub)" reads CH, not C(. An apostrophe
   // inside a word stays ("Theo's Codex" is TC); a quoting one does not
   // ("Codex 'hub'" is CH). A single camel-case word splits at its humps, so
@@ -88,6 +88,11 @@ export function providerInstanceInitials(label: string): string {
       .filter(Boolean);
   let words = toWords(label.normalize("NFC").replace(/[^\P{P}'’]+/gu, " "));
   if (words.length === 1) words = toWords(words[0]!.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2"));
+  return words;
+}
+
+export function providerInstanceInitials(label: string): string {
+  const words = providerInstanceWords(label);
   if (words.length === 0) return "";
   if (words.length === 1)
     return providerInstanceGlyphs(words[0]!).slice(0, 2).join("").toUpperCase();
@@ -95,6 +100,68 @@ export function providerInstanceInitials(label: string): string {
     .slice(0, 2)
     .map((word) => providerInstanceGlyphs(word)[0]?.toUpperCase() ?? "")
     .join("");
+}
+
+type ProviderInstanceInitialsEntry = {
+  readonly driverKind: ProviderDriverKind;
+  readonly acpRegistryAgentId?: string | undefined;
+  readonly enabled: boolean;
+  readonly instanceId: string;
+  readonly displayName: string;
+};
+
+function isBadgeSibling(
+  entry: ProviderInstanceInitialsEntry,
+  candidate: ProviderInstanceInitialsEntry,
+) {
+  if (candidate.driverKind !== entry.driverKind) return false;
+  if (entry.enabled && !candidate.enabled) return false;
+  return (
+    entry.driverKind !== "acpRegistry" || candidate.acpRegistryAgentId === entry.acpRegistryAgentId
+  );
+}
+
+function distinguishingInitials(
+  entry: ProviderInstanceInitialsEntry,
+  group: ReadonlyArray<ProviderInstanceInitialsEntry>,
+): string[] {
+  const [first = [], ...rest] = group.map((candidate) =>
+    providerInstanceWords(candidate.displayName).map((word) => word.toLowerCase()),
+  );
+  let shared = 0;
+  while (shared < first.length && rest.every((words) => words[shared] === first[shared])) shared++;
+  const words = providerInstanceWords(entry.displayName);
+  const ownWords = words.slice(shared);
+  if (shared === 0 || ownWords.length === 0) return [];
+  const firstGlyph = (word: string) => providerInstanceGlyphs(word)[0]?.toUpperCase() ?? "";
+  return [
+    providerInstanceInitials(ownWords.join(" ")),
+    firstGlyph(words[0]!) + firstGlyph(ownWords[0]!),
+    firstGlyph(words[shared - 1]!) + firstGlyph(ownWords[0]!),
+  ];
+}
+
+export function resolveProviderInstanceInitials(
+  entry: ProviderInstanceInitialsEntry,
+  entries: Iterable<ProviderInstanceInitialsEntry>,
+): string {
+  const initials = providerInstanceInitials(entry.displayName);
+  const siblings = Array.from(entries).filter((candidate) => isBadgeSibling(entry, candidate));
+  const siblingInitials = siblings.map((sibling) => providerInstanceInitials(sibling.displayName));
+  const taken = new Set(siblingInitials);
+  for (const [index, sibling] of siblings.entries()) {
+    const own = siblingInitials[index]!;
+    const group = siblings.filter((_, other) => siblingInitials[other] === own);
+    const resolved =
+      group.length > 1
+        ? (distinguishingInitials(sibling, group).find(
+            (candidate) => candidate && !taken.has(candidate),
+          ) ?? own)
+        : own;
+    taken.add(resolved);
+    if (sibling.instanceId === entry.instanceId) return resolved;
+  }
+  return initials;
 }
 
 /** Only `#rrggbb` accent colors render; anything else is treated as unset. */

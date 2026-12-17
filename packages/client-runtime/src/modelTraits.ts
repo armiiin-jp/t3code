@@ -187,8 +187,8 @@ export function buildTraitsTriggerDisplay(
       input.reportedModelSelection,
     );
     if (serviceTierDisplay) {
+      speedIcon = serviceTierDisplay.speedIcon;
       speedLabel = serviceTierDisplay.speedLabel;
-      fastModeFallbackLabel = serviceTierDisplay.label;
       continue;
     }
     if (descriptor.id === "ultracode" && descriptor.type === "boolean") {

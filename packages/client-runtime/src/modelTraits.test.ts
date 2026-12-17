@@ -30,14 +30,14 @@ describe("buildTraitsTriggerDisplay", () => {
       primarySelectDescriptorId: "reasoningEffort",
       ultrathinkPromptControlled: false,
     });
-    expect(standard).toEqual({ label: "High", speedLabel: null, ultracode: false });
+    expect(standard).toEqual({ label: "High", speedIcon: null, ultracode: false });
 
     const fast = buildTraitsTriggerDisplay({
       descriptors: descriptors("fast"),
       primarySelectDescriptorId: "reasoningEffort",
       ultrathinkPromptControlled: false,
     });
-    expect(fast).toEqual({ label: "High Fast", speedLabel: "Fast", ultracode: false });
+    expect(fast).toEqual({ label: "High Fast", speedIcon: "fast", ultracode: false });
   });
   it.each([
     { currentValue: undefined, defaultValue: undefined, value: null, label: "Thinking" },

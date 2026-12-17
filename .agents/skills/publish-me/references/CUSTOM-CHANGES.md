@@ -98,8 +98,8 @@ Fork-specific behavior reconciled against upstream `main` at `fe80ae4e53` on 202
 - Label GapCode as self-added where the provider catalog exposes that status.
   Use GapCode wording for GapCode feedback IDs and provider-specific messages.
 - Unpack Windows server ASAR native `.dll`, `.exe`, `.so`, and `.dylib` files
-  from both the archive root and subdirectories, and allow the 160-file packaged
-  payload limit.
+  from both the archive root and subdirectories, and allow the 400-file packaged
+  payload limit for the expanded upstream server compile cache.
 - Pause for five seconds after generating the server bytecode cache with the
   packaged Windows executable, so Electron Builder can edit that executable's
   resources after Windows releases its image lock.
