@@ -60,6 +60,7 @@ import {
   ProviderDriverKind,
   ProviderMcpSignInError,
   ProviderSetupError,
+  type ServerProviderAuth,
   type ServerProviderCompatibilityAdvisory,
   type ServerProviderModel,
   isDelegatedAppThread,
@@ -2341,7 +2342,7 @@ export const createCodexAdapter = Effect.fn("CodexAdapter.createCodexAdapter")(f
     Pick<CodexAdapterOptions, "viewedIdlePolicy">,
   hooks: Pick<
     CodexAdapterOptions,
-    "driver" | "onUsageLimits" | "resolveRuntime" | "compatibility" | "models"
+    "driver" | "onUsageLimits" | "usageLogin" | "resolveRuntime" | "compatibility" | "models"
   > = {},
 ) {
   const clientFactory = yield* CodexAppServerClientFactory;
@@ -2406,6 +2407,7 @@ export interface CodexAdapterOptions {
   readonly environment: NodeJS.ProcessEnv;
   readonly clientFactory: CodexAppServerClientFactoryShape;
   readonly onUsageLimits?: ManagedServerProvider["applyUsageLimits"];
+  readonly usageLogin?: () => { readonly account: string };
   /** The provider's published models, read per turn for catalog defaults. */
   readonly models?: Effect.Effect<ReadonlyArray<ServerProviderModel>>;
   readonly resolveRuntime?: Effect.Effect<CodexEffectiveRuntime, ProviderSetupError, Scope.Scope>;
@@ -2467,6 +2469,22 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
     }),
     openSession: Effect.fn("CodexAdapter.openSession")(
       function* (input) {
+        const usageLogin = adapterOptions.usageLogin?.();
+        const isUsageLoginCurrent = (retryLogin?: ServerProviderAuth) => {
+          const current = adapterOptions.usageLogin?.();
+          // A sibling can confirm a new login before this alias finishes probing.
+          const confirmed =
+            retryLogin?.email && retryLogin.workspaceId
+              ? `${retryLogin.email}\0${retryLogin.workspaceId}`
+              : undefined;
+          if (confirmed && usageLogin?.account && usageLogin.account !== confirmed) return false;
+          if (usageLogin === current) return true;
+          if (!usageLogin?.account) return false;
+          // During credential renewal a timed retry still belongs to the last
+          // confirmed login. Never use that fallback for terminal or usage data.
+          if (current?.account) return usageLogin.account === current.account;
+          return usageLogin.account === confirmed;
+        };
         const scope = yield* Scope.Scope;
         const resolvedRuntime =
           adapterOptions.resolveRuntime === undefined
@@ -6013,7 +6031,8 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               });
             }
             const update = codexRateLimitsToUpdate(payload.rateLimits, previous);
-            if (update && adapterOptions.onUsageLimits) {
+            // A running app-server can still report the previous login's allowance.
+            if (update && adapterOptions.onUsageLimits && isUsageLoginCurrent()) {
               const checkedAt = DateTime.formatIso(yield* DateTime.now);
               yield* adapterOptions.onUsageLimits({ ...update, checkedAt });
             }
@@ -9658,6 +9677,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             return withStartupPhase(session);
           },
           events: Stream.fromEffectRepeat(Queue.take(events)),
+          isUsageLoginCurrent,
           onTurnItemDelivered: (item) => {
             undeliveredResults.delete(item);
           },

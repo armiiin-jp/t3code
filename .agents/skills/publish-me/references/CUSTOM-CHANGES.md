@@ -4,7 +4,7 @@ This is the handoff list for changes added to this fork that are not part of
 upstream `main`. Review each item when syncing upstream or preparing a release. Update this inventory whenever a custom change is added or removed: change the grid entry and its matching section together.
 Some changes adapt upstream code so these features keep working after refactors.
 
-Fork-specific behavior reconciled against upstream `main` at `fe80ae4e53` on 2026-12-16; fork `main` is `449b181c80`.
+Fork-specific behavior reconciled against upstream `main` at `0ce03e7dc7` on 2026-12-19; the updated fork `main` is integrated into `custom/main`.
 
 ## Change inventory
 
@@ -15,7 +15,7 @@ Fork-specific behavior reconciled against upstream `main` at `fe80ae4e53` on 202
 | GapCode service tier               | Shares Codex service-tier indicators and exposes GapCode tier selection in the composer footer.                                                                |
 | RTL and mixed-script text          | Adds automatic direction fallback and RTL-aware placeholder alignment to the composer.                                                                         |
 | Custom-theme environment artwork   | Enables Dev and Nightly artwork previews for user-created themes using their accent color.                                                                     |
-| Publish-me project skill           | Publishes Windows-only Nightly installers above the feed floor and Windows/Linux Stable assets.                                                                |
+| Publish-me project skill           | Requires passing checks and packaged startup tests before publishing Stable or Nightly builds.                                                                 |
 | Smaller UI and maintenance changes | Preserves project-folder file-manager access, provider-label, feedback, Windows packaging and post-pack locking fixes, local-tooling, and upstream-sync fixes. |
 
 ## Detailed changes
@@ -118,7 +118,9 @@ Fork-specific behavior reconciled against upstream `main` at `fe80ae4e53` on 202
   frontmatter that the skills scanner can parse. The skill directs agents to
   read this inventory, reconcile every listed change after syncing, build a
   Windows installer with the explicit GitHub update repository, and publish
-  Windows-only Nightlies.
+  Windows-only Nightlies. Preserve the release gates and linked Windows
+  startup guide during syncs. Both channels require passing checks, isolated
+  packaged startup and restart with GapCode, and verified draft assets.
 - The first feed-enabled Windows release is stable `0.1.7`, tag
   `custom-main-v0.1.7`, at commit `b7b335a51f6f7ad33f9fd531f3ab65d3bcaa006e`.
   Builds through `0.1.6` need one manual install of `0.1.7`; later stable

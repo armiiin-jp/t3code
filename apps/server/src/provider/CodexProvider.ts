@@ -1533,5 +1533,3 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
 export const shouldRefreshCodexProviderOnInterval = (snapshot: ServerProvider): boolean =>
   snapshot.auth.status !== "unauthenticated" &&
   (snapshot.status !== "ready" || snapshot.usageLimits?.unavailable?.reason === "probeFailed");
-
-export { makePendingCodexProvider };
