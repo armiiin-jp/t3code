@@ -27,14 +27,14 @@ const MINUTE = 60_000;
 export function exhaustedUsageWindow(
   provider: ServerProvider | undefined,
   now: number,
-  model?: string,
+  model?: string | null,
 ) {
   const windows = provider?.usageLimits?.windows ?? [];
   const exhausted = windows.filter(
     (window) =>
       (window.usedPercent ?? 0) >= 100 &&
-      (model === undefined || window.modelIds === undefined || window.modelIds.includes(model)) &&
-      (model === undefined ||
+      (model == null || window.modelIds === undefined || window.modelIds.includes(model)) &&
+      (model == null ||
         window.providerIds === undefined ||
         window.providerIds.includes(model.split("/")[0] ?? "")) &&
       (!window.resetsAt ||
@@ -42,11 +42,55 @@ export function exhaustedUsageWindow(
         Date.parse(window.resetsAt) > now),
   );
   if (model === undefined) return exhausted[0];
+  // A null model asks when the first usable pool reopens for the account.
+  // Within a pool, every exhausted window must reset before it is usable.
+  if (model === null) {
+    const limits = exhausted
+      .filter((window) => !window.modelIds && !window.providerIds)
+      .sort((a, b) => (Date.parse(b.resetsAt ?? "") || 0) - (Date.parse(a.resetsAt ?? "") || 0));
+    switch (provider?.driver) {
+      case "claudeAgent": {
+        // Extra spend is a fallback when the subscription includes rolling allowances.
+        const rolling = windows.some(({ id }) => id === "five_hour" || id === "seven_day");
+        return limits.find(
+          ({ id }) => !id.startsWith("seven_day_") && !(rolling && id === "monthly_spend"),
+        );
+      }
+      case "cursor":
+        if (
+          !windows.some(({ id }) => id === "apiPercentUsed") ||
+          !windows.some(({ id }) => id === "autoPercentUsed")
+        )
+          return limits.find(({ id }) => id === "totalPercentUsed");
+        return limits.filter(({ id }) => id === "apiPercentUsed" || id === "autoPercentUsed")[1];
+      case "antigravity": {
+        const requiredPools =
+          windows.some(({ id }) => id.startsWith("gemini-")) &&
+          windows.some(({ id }) => id.startsWith("3p-"))
+            ? 2
+            : 1;
+        const pools = new Set<string>();
+        return limits.find(({ id }) => {
+          const pool = /^(gemini|3p)-/.exec(id)?.[1];
+          if (!pool) return true;
+          pools.add(pool);
+          return pools.size === requiredPools;
+        });
+      }
+      default:
+        return limits[0];
+    }
+  }
   switch (provider?.driver) {
     case "cursor": {
       const api = exhausted.find((window) => window.id === "apiPercentUsed");
       const auto = exhausted.find((window) => window.id === "autoPercentUsed");
-      return /^(auto|default|grok|composer)/.test(model) ? auto && api : api;
+      const total =
+        !windows.some(({ id }) => id === "apiPercentUsed") ||
+        !windows.some(({ id }) => id === "autoPercentUsed")
+          ? exhausted.find((window) => window.id === "totalPercentUsed")
+          : undefined;
+      return total ?? (/^(auto|default|grok|composer)/.test(model) ? auto && api : api);
     }
     case "antigravity": {
       // `agy usage` meters Gemini and Claude/GPT ("3p-") models in separate buckets.
@@ -405,14 +449,15 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
     const hubEmail = [previous, next].some(
       (account) => account.environments.length === 0 && account.email,
     );
-    const displayName = previous.displayName ?? next.displayName;
+    const isDriverName = (name: string | null) =>
+      name?.toLowerCase() === PROVIDER_DISPLAY_NAMES[previous.driver]?.toLowerCase();
+    const displayName =
+      [previous.displayName, next.displayName].find((name) => name && !isDriverName(name)) ??
+      previous.displayName ??
+      next.displayName;
     accounts.set(key, {
       ...previous,
-      displayName:
-        hubEmail &&
-        displayName?.toLowerCase() === PROVIDER_DISPLAY_NAMES[previous.driver]?.toLowerCase()
-          ? null
-          : displayName,
+      displayName: hubEmail && isDriverName(displayName) ? null : displayName,
       plan: planSources.get(key)?.plan ?? previous.plan ?? next.plan,
       accentColor: previous.accentColor ?? next.accentColor,
       environments,
