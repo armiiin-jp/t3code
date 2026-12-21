@@ -65,7 +65,6 @@ import {
   type ServerProviderAuth,
   type ServerProviderCompatibilityAdvisory,
   type ServerProviderModel,
-  isDelegatedAppThread,
   ThreadId,
   type TurnItemId,
 } from "@t3tools/contracts";
