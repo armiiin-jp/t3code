@@ -14,7 +14,10 @@ import {
   providerUpdateChannelLags,
 } from "@t3tools/client-runtime/providerUpdateRequiredModels";
 import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubProviders";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { modelPickerUsage } from "@t3tools/client-runtime/model-picker-usage";
+import { useNowMinute } from "../../hooks/useNowMinute";
+import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import {
   memo,
@@ -28,7 +31,7 @@ import {
 } from "react";
 import { ChevronRightIcon } from "lucide-react";
 import { ModelListRow } from "./ModelListRow";
-import { ModelPickerSidebar } from "./ModelPickerSidebar";
+import { ModelPickerSidebar, PickerUsage } from "./ModelPickerSidebar";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import { getProviderStatusMessage, hasProviderSetup } from "./ProviderStatusBanner";
 import {
@@ -59,6 +62,7 @@ import {
 } from "../../keybindings";
 import {
   useEnvironmentModelPreferences,
+  useClientSettings,
   useToggleEnvironmentModelFavorite,
 } from "~/hooks/useSettings";
 import { announce } from "~/lib/announce";
@@ -816,6 +820,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
 
   const selectedEntry =
     selectedInstanceId === "favorites" ? undefined : entryByInstanceId.get(selectedInstanceId);
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
+  const now = Date.parse(`${useNowMinute()}:00Z`);
+  const usageByInstance = new Map(
+    sidebarInstanceEntries.map(
+      (entry) =>
+        [entry.instanceId, modelPickerUsage(entry.snapshot, now, showUsed, messages)] as const,
+    ),
+  );
+  const selectedUsage =
+    !isSearching && selectedEntry ? usageByInstance.get(selectedEntry.instanceId) : undefined;
   const providerSetupEntries =
     !isSearching && canOpenProviderSetup
       ? instanceEntries.filter(
@@ -999,6 +1013,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             onSelectInstance={handleSelectInstance}
             onFocusSearch={focusSearchInput}
             instanceEntries={sidebarInstanceEntries}
+            usageByInstance={usageByInstance}
             badgeTextByInstanceId={badgeTextByInstanceId}
             showFavorites
             {...(props.onAddProvider ? { onAddProvider: props.onAddProvider } : {})}
@@ -1158,6 +1173,20 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onTouchStart={(e) => e.stopPropagation()}
             />
 
+            {selectedUsage?.length ? (
+              <Link
+                to="/usage"
+                title={gt`Usage limits`}
+                onClick={() => {
+                  saveUsagePagePreferences({ ...readUsagePagePreferences(), metric: "limits" });
+                  onRequestClose?.();
+                }}
+                className="flex shrink-0 items-center gap-2 border-b border-border/60 px-3 py-2 hover:bg-muted focus-visible:bg-muted"
+              >
+                <PickerUsage usage={selectedUsage} />
+                <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            ) : null}
             <ModelPickerList
               listRef={modelListRef}
               itemKeys={filteredItemKeys}

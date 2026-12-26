@@ -1,5 +1,6 @@
 import { Toolbar } from "@base-ui/react/toolbar";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ModelPickerUsage } from "@t3tools/client-runtime/model-picker-usage";
 import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { msg, T, useMessages } from "gt-react";
 import { PlusIcon, StarIcon } from "lucide-react";
@@ -49,8 +50,44 @@ const PICKER_TOOLTIP_SIDE_OFFSET = 8;
 const RAIL_BUTTON_CLASS_NAME =
   "relative isolate flex w-full cursor-pointer aspect-square items-center justify-center rounded-md transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:outline-none";
 
+function UsageBar({ reading }: { reading: ModelPickerUsage[number] }) {
+  return (
+    <span aria-hidden className="block h-[3px] w-full rounded-full bg-muted-foreground/20">
+      <span
+        className={cn(
+          "block h-full rounded-full forced-colors:bg-[Highlight]",
+          reading.low ? "bg-warning" : "bg-success",
+        )}
+        style={{ width: `${reading.percent}%` }}
+      />
+    </span>
+  );
+}
+
+export function PickerUsage({
+  usage,
+  detailed = false,
+}: {
+  usage: ModelPickerUsage;
+  detailed?: boolean;
+}) {
+  return usage.map((reading) => (
+    <span key={reading.label} className="flex min-w-0 flex-1 flex-col gap-1 text-xs tabular-nums">
+      <span className="flex items-baseline justify-between gap-1">
+        <span className="truncate text-muted-foreground">{reading.label}</span>
+        <span className={cn("shrink-0 font-medium", reading.low && "text-warning-foreground")}>
+          {reading.value}
+        </span>
+      </span>
+      <UsageBar reading={reading} />
+      {detailed && reading.reset && <span className="text-muted-foreground">{reading.reset}</span>}
+    </span>
+  ));
+}
+
 const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   entry: ProviderInstanceEntry;
+  usage: ModelPickerUsage;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
   badgeText: string | undefined;
   selected: boolean;
@@ -78,6 +115,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
     <Toolbar.Button
       className={cn(
         RAIL_BUTTON_CLASS_NAME,
+        props.usage.length > 0 && "aspect-auto h-12 flex-col gap-2",
         isDisabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
       )}
       data-provider-accent-color={props.entry.accentColor}
@@ -118,6 +156,13 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
               : "color-mix(in oklab, var(--muted) 30%, transparent)"
         }
       />
+      {props.usage.length > 0 && (
+        <span className="flex w-6 flex-col gap-0.5">
+          {props.usage.map((reading) => (
+            <UsageBar key={reading.label} reading={reading} />
+          ))}
+        </span>
+      )}
     </Toolbar.Button>
   );
 
@@ -132,7 +177,14 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
           sideOffset={PICKER_TOOLTIP_SIDE_OFFSET}
           align="center"
         >
-          {tooltip}
+          {props.usage.length ? (
+            <div className="flex min-w-44 flex-col gap-2 py-1">
+              <span className="font-medium">{tooltip}</span>
+              <PickerUsage usage={props.usage} detailed />
+            </div>
+          ) : (
+            tooltip
+          )}
         </TooltipPopup>
       </Tooltip>
     </div>
@@ -141,6 +193,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
 
 export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   selectedInstanceId: ProviderInstanceId | "favorites";
+  usageByInstance: ReadonlyMap<ProviderInstanceId, ModelPickerUsage>;
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   onFocusSearch: () => void;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
@@ -172,12 +225,8 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
       return;
     }
     setSelectedIndicatorTop(selectedItem.offsetTop + selectedItem.offsetHeight / 2 - 10);
-  }, [
-    // Adding, removing or reordering providers moves the selected item, so the indicator re-measures.
-    props.instanceEntries,
-    props.selectedInstanceId,
-    showFavorites,
-  ]);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A provider or its meters can move the selected item without changing the selection.
+  }, [props.instanceEntries, props.usageByInstance, props.selectedInstanceId, showFavorites]);
 
   return (
     <Toolbar.Root
@@ -237,6 +286,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
             <ModelPickerSidebarItem
               key={entry.instanceId}
               entry={entry}
+              usage={props.usageByInstance.get(entry.instanceId) ?? []}
               instanceEntries={props.instanceEntries}
               badgeText={props.badgeTextByInstanceId.get(entry.instanceId)}
               selected={props.selectedInstanceId === entry.instanceId}
