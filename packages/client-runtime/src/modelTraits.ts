@@ -1,8 +1,5 @@
-import type {
-  ModelSelection,
-  ProviderOptionChoice,
-  ProviderOptionDescriptor,
-} from "@t3tools/contracts";
+import type { ProviderOptionChoice, ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   buildProviderOptionSelectionsFromDescriptors,
   getProviderOptionCurrentLabel,
@@ -12,6 +9,8 @@ import {
 import { REASONING_EFFORT_OPTION_IDS } from "./state/threadExecution.ts";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
+
+export { selectableProviderOptionChoices } from "@t3tools/shared/model";
 
 /** The model's reasoning control: a known effort id, or a select its agent marked as reasoning. */
 export function isReasoningControl(descriptor: ProviderOptionDescriptor): boolean {
@@ -87,12 +86,14 @@ export function getServiceTierSpeedDisplay(
   );
   const fastTier = descriptor.options.find(({ label }) => label === "Fast");
   const ultrafastTier = descriptor.options.find(({ label }) => label === "Ultrafast");
-  if (!(
-    (standardTier && currentValue === standardTier.id) ||
-    (fastTier && currentValue === fastTier.id) ||
-    (ultrafastTier && currentValue === ultrafastTier.id) ||
-    (currentValue === "default" && (fastTier || ultrafastTier))
-  )) {
+  if (
+    !(
+      (standardTier && currentValue === standardTier.id) ||
+      (fastTier && currentValue === fastTier.id) ||
+      (ultrafastTier && currentValue === ultrafastTier.id) ||
+      (currentValue === "default" && (fastTier || ultrafastTier))
+    )
+  ) {
     return null;
   }
 
