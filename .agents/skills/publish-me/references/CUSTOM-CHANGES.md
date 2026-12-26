@@ -76,10 +76,17 @@ Fork-specific behavior reconciled against upstream `main` at `3c5f650717` on 202
 
 ## Model picker account usage
 
-- Keep **Usage limits in the model picker** off by default in Labs on all clients.
-  Match the Usage page styling and use each provider instance's own reported
-  limits, including separate GapCode logins. Respect the usage display preference
-  and keep the desktop shortcut to Usage → Limits.
+- Keep **Usage limits in the model picker** (`modelPickerUsageEnabled`) off by
+  default in Labs across web, desktop, `apps/mobile`, and `apps/mobile-nitro`,
+  backed by `@t3tools/client-runtime/model-picker-usage`.
+- Match the Usage page styling (compact bars with provider colors, striped
+  fills, pace markers, reset countdowns, and amber low-quota warnings) and read
+  each provider instance's own reported limits, including separate GapCode
+  logins, without extra provider requests.
+- Respect the usage display preference (remaining or used) and keep the desktop
+  shortcut to Usage -> Limits.
+- Open upstream as `pingdotgg/t3code#66300`; if upstream merges it in a future
+  sync, adopt upstream's implementation and remove this fork entry.
 
 ## Right-to-left and mixed-script text
 
