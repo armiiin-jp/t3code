@@ -12,6 +12,7 @@ Fork-specific behavior reconciled against upstream `main` at `3c5f650717` on 202
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GapCode provider                   | Adds GapCode as a distinct provider and preserves its identity through the shared Codex app-server adapter.                                                    |
 | GapCode account isolation          | Gives each additional instance its own home, GapGPT sign-in, and matching session usage.                                                                       |
+| Model picker account usage         | Adds an opt-in Labs setting for per-account limits in web, desktop and mobile pickers.                                                                         |
 | GapCode service tier               | Shares Codex service-tier indicators and exposes GapCode tier selection in the composer footer.                                                                |
 | RTL and mixed-script text          | Adds automatic direction fallback and RTL-aware placeholder alignment to the composer.                                                                         |
 | Custom-theme environment artwork   | Enables Dev and Nightly artwork previews for user-created themes using their accent color.                                                                     |
@@ -72,6 +73,13 @@ Fork-specific behavior reconciled against upstream `main` at `3c5f650717` on 202
   instance's home, and read transcript usage from that same home.
 - Keep the provider card's GapGPT sign-in action and onboarding login command
   aligned with the selected instance home.
+
+## Model picker account usage
+
+- Keep **Usage limits in the model picker** off by default in Labs on all clients.
+  Match the Usage page styling and use each provider instance's own reported
+  limits, including separate GapCode logins. Respect the usage display preference
+  and keep the desktop shortcut to Usage → Limits.
 
 ## Right-to-left and mixed-script text
 
