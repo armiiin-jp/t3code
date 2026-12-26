@@ -75,6 +75,7 @@ function RowBody(props: {
   /** Spins in the icon's place, which keeps its size. */
   readonly busy?: boolean;
   readonly title: string;
+  readonly badge?: string;
   readonly description?: string;
   readonly disabled?: boolean;
   /** Cuts the description off after one line. */
@@ -106,13 +107,33 @@ function RowBody(props: {
         />
       )}
       <View layout={{ flex: 1, gap: 2 }}>
-        <Text
-          fontSize={17}
-          color={props.disabled === true ? theme.tertiary : theme.foreground}
-          numberOfLines={0}
-        >
-          {props.title}
-        </Text>
+        <View layout={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <Text
+            fontSize={17}
+            color={props.disabled === true ? theme.tertiary : theme.foreground}
+            numberOfLines={0}
+          >
+            {props.title}
+          </Text>
+          {props.badge === undefined ? null : (
+            <View
+              layout={{
+                paddingLeft: 7,
+                paddingRight: 7,
+                paddingTop: 2,
+                paddingBottom: 2,
+              }}
+              style={{
+                background: theme.subtle,
+                cornerRadius: 999,
+              }}
+            >
+              <Text fontSize={12} color={theme.muted} numberOfLines={1}>
+                {props.badge}
+              </Text>
+            </View>
+          )}
+        </View>
         {props.description === undefined ? null : (
           <Text fontSize={14} color={theme.muted} numberOfLines={props.oneLine === true ? 1 : 0}>
             {props.description}
@@ -155,6 +176,7 @@ export function ChoiceRow(props: {
 /** A row with a switch. `null` reads as mixed or unknown. */
 export function ToggleRow(props: {
   readonly title: string;
+  readonly badge?: string;
   readonly description?: string;
   readonly value: boolean | null;
   readonly disabled?: boolean;
@@ -165,6 +187,7 @@ export function ToggleRow(props: {
   const body = (
     <RowBody
       title={props.title}
+      {...(props.badge === undefined ? {} : { badge: props.badge })}
       {...(props.description === undefined ? {} : { description: props.description })}
       disabled={disabled}
       trailing={

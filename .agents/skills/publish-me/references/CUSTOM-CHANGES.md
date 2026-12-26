@@ -85,6 +85,8 @@ Fork-specific behavior reconciled against upstream `main` at `6a1b378f9e` on 202
   logins, without extra provider requests.
 - Respect the usage display preference (remaining or used) and keep the desktop
   shortcut to Usage -> Limits.
+- Label **Usage limits in the model picker** with a `self-added` badge in Labs
+  on web, desktop, `apps/mobile`, and `apps/mobile-nitro` (`custom/main` only).
 - Open upstream as `pingdotgg/t3code#66300`; if upstream merges it in a future
   sync, adopt upstream's implementation and remove this fork entry.
 

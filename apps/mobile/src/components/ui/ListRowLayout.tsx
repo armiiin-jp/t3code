@@ -12,6 +12,7 @@ export interface ListRowContentProps {
   /** Right before the label, such as a status dot. */
   readonly mark?: ReactNode;
   readonly label: string;
+  readonly badge?: string | undefined;
   readonly description?: string;
   /** Why the row's last action failed, in the failure color. */
   readonly problem?: string | undefined;
@@ -28,6 +29,7 @@ export function ListRowLayout({
   leading,
   mark,
   label,
+  badge,
   description,
   problem,
   detail,
@@ -72,6 +74,13 @@ export function ListRowLayout({
           >
             {label}
           </AppText>
+          {badge ? (
+            <View className="shrink-0 rounded-full bg-subtle px-2 py-0.5">
+              <AppText textRole="footnote" className="text-foreground-muted">
+                {badge}
+              </AppText>
+            </View>
+          ) : null}
         </View>
         {description ? (
           <AppText

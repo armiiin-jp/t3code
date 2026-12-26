@@ -87,6 +87,7 @@ export function LabsScreen() {
       >
         <ToggleRow
           title={m(msg("Usage limits in the model picker"))}
+          badge="self-added"
           value={pickerUsage}
           onChange={(value) => void savePreferences({ modelPickerUsageEnabled: value })}
         />

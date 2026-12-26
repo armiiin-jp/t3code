@@ -67,6 +67,7 @@ export function SettingsLabsRouteScreen() {
           <SettingsSwitchRow
             icon="chart.bar.xaxis"
             label={gt`Usage limits in the model picker`}
+            badge="self-added"
             subtitle={gt`Show each account’s limits and reset times when choosing a model.`}
             value={preferences.value.modelPickerUsageEnabled === true}
             onValueChange={(value) => void savePreferences({ modelPickerUsageEnabled: value })}

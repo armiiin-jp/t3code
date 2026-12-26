@@ -21,6 +21,7 @@ import {
 import { isMacPlatform } from "~/lib/utils";
 import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { Switch } from "../ui/switch";
@@ -101,9 +102,18 @@ function ModelPickerUsageRow() {
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   const gt = useGT();
+  const row = searchableSetting("model-picker-usage");
   return (
     <SettingsRow
-      {...searchableSetting("model-picker-usage")}
+      {...row}
+      title={
+        <span className="inline-flex items-center gap-2">
+          <span>{row.title}</span>
+          <Badge variant="info" size="sm" className="shrink-0">
+            self-added
+          </Badge>
+        </span>
+      }
       devicePreference
       description={gt`Show each account’s limits and reset times when choosing a model.`}
       control={
