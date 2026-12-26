@@ -28,7 +28,7 @@ import type {
   OrchestrationV2ProviderTurn,
   OrchestrationV2RuntimeRequest,
 } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import { ProviderSetupError } from "@t3tools/contracts/providerSetup";
 import type { ServerProviderModel } from "@t3tools/contracts/server";

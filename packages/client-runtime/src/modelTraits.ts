@@ -58,15 +58,6 @@ export function getDescriptorStringValue(
   return typeof value === "string" ? value : null;
 }
 
-// Prompt-injected levels such as Ultrathink still work when typed, but pickers do not offer them.
-export function selectableProviderOptionChoices(
-  descriptor: Extract<ProviderOptionDescriptor, { type: "select" }>,
-) {
-  return descriptor.options.filter(
-    (option) => !descriptor.promptInjectedValues?.includes(option.id),
-  );
-}
-
 export function getServiceTierSpeedDisplay(
   descriptor: ProviderOptionDescriptor,
   selection?: ModelSelection | null,
@@ -86,14 +77,12 @@ export function getServiceTierSpeedDisplay(
   );
   const fastTier = descriptor.options.find(({ label }) => label === "Fast");
   const ultrafastTier = descriptor.options.find(({ label }) => label === "Ultrafast");
-  if (
-    !(
-      (standardTier && currentValue === standardTier.id) ||
-      (fastTier && currentValue === fastTier.id) ||
-      (ultrafastTier && currentValue === ultrafastTier.id) ||
-      (currentValue === "default" && (fastTier || ultrafastTier))
-    )
-  ) {
+  if (!(
+    (standardTier && currentValue === standardTier.id) ||
+    (fastTier && currentValue === fastTier.id) ||
+    (ultrafastTier && currentValue === ultrafastTier.id) ||
+    (currentValue === "default" && (fastTier || ultrafastTier))
+  )) {
     return null;
   }
 

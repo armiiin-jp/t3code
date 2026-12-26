@@ -1,4 +1,4 @@
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { renderToStaticMarkup as renderToHtml } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { GTProvider, initializeGT } from "gt-react";

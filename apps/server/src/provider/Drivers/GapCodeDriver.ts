@@ -1,10 +1,7 @@
 /** GapCodeDriver reuses the Codex app-server protocol exposed by GapCode's CLI. */
-import {
-  CodexSettings,
-  GapCodeSettings,
-  ProviderDriverKind,
-  ProviderSetupError,
-} from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { ProviderSetupError } from "@t3tools/contracts/providerSetup";
+import { CodexSettings, GapCodeSettings } from "@t3tools/contracts/settings";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Duration from "effect/Duration";
 import * as Deferred from "effect/Deferred";
@@ -16,17 +13,17 @@ import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { ChildProcessSpawner } from "effect/process";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { makeCodexTextGeneration } from "../../textGeneration/CodexTextGeneration.ts";
 import * as ServerConfig from "../../config.ts";
 import { ProviderDriverError } from "../Errors.ts";
 import { applyCodexModelCatalog } from "../codexModelCatalog.ts";
-import {
-  createCodexAdapter,
-  type CodexAdapterDriverEnv,
-} from "../../orchestration-v2/Adapters/CodexAdapter.ts";
+import { createCodexAdapter } from "../../orchestration-v2/Adapters/CodexAdapter.ts";
+import type { CodexAdapterDriverEnv } from "../../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as ResetCreditCoordinator from "../resetCreditCoordinator.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveCommandPath } from "@t3tools/shared/shell";
