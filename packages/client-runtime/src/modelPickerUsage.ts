@@ -1,5 +1,6 @@
 import type { ServerProvider } from "@t3tools/contracts/server";
 import {
+  paceRemainingPercent,
   planUsageWindows,
   remainingPercent,
   usageLimitDisplayPercent,
@@ -36,7 +37,12 @@ export function modelPickerUsage(
       ? resolve(msg`${{ used: percent }}% used`)
       : resolve(msg`${{ remaining }}% left`);
     const reset = formatResetsIn(window, now, resolve);
+    const timeLeft = paceRemainingPercent(window, now);
     readings.push({
+      pace: timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed),
+      refill: formatResetsIn(window, now, resolve, "refill"),
+      hatch: reset ? 100 - remaining : 0,
+      showUsed,
       label: window.label,
       percent,
       value,

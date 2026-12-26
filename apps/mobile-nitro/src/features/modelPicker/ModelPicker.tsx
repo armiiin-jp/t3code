@@ -59,7 +59,9 @@ import {
   modelPickerUsage,
   type ModelPickerUsage,
 } from "@t3tools/client-runtime/model-picker-usage";
-import { useNowMinuteMs } from "../usage/UsageLimits.tsx";
+import { useNowMinuteMs, UsageSegmentFill } from "../usage/UsageLimits.tsx";
+import { useProviderColors } from "../usage/usageColors.ts";
+import { usageProviderKind } from "../usage/usageProviders.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import {
   defaultNewThreadModel,
@@ -255,7 +257,9 @@ function sameUsage(left: ModelPickerUsage, right: ModelPickerUsage) {
     left.length === right.length &&
     left.every(
       (reading, index) =>
-        reading.description === right[index]?.description && reading.low === right[index]?.low,
+        reading.description === right[index]?.description &&
+        reading.low === right[index]?.low &&
+        reading.pace === right[index]?.pace,
     )
   );
 }
@@ -322,6 +326,8 @@ const railRenderers: ListRenderers<RailRowMap> = {
 
 function SectionHeaderView(props: MainRowMap["header"]) {
   const theme = useTheme();
+  const colors = useProviderColors();
+  const color = colors[usageProviderKind(props.driver ?? "") ?? "codex"];
   return (
     <View>
       <View
@@ -350,15 +356,45 @@ function SectionHeaderView(props: MainRowMap["header"]) {
         </Text>
       </View>
       {props.usage.map((reading) => (
-        <Text
+        <View
           key={reading.label}
-          layout={{ marginLeft: 14, marginRight: 14, marginBottom: 4 }}
-          fontSize={12}
-          color={reading.low ? theme.warningForeground : theme.secondary}
-          numberOfLines={0}
+          layout={{
+            marginLeft: 14,
+            marginRight: 14,
+            marginBottom: 4,
+            paddingLeft: 6,
+            paddingRight: 6,
+            minHeight: 22,
+            overflow: "hidden",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+          }}
+          style={{ background: theme.subtle, cornerRadius: 4 }}
         >
-          {reading.description}
-        </Text>
+          <UsageSegmentFill
+            displayed={reading.percent}
+            color={color}
+            refillPercent={reading.hatch}
+            showUsed={reading.showUsed}
+            pace={reading.pace}
+          />
+          <Text layout={{ flex: 1 }} fontSize={11} numberOfLines={1} color={theme.foreground}>
+            {reading.label}
+          </Text>
+          <Text
+            fontSize={11}
+            fontWeight="semibold"
+            color={reading.low ? theme.warningForeground : theme.foreground}
+          >
+            {reading.value}
+          </Text>
+          {reading.refill ? (
+            <Text fontSize={11} color={theme.foreground}>
+              {reading.refill}
+            </Text>
+          ) : null}
+        </View>
       ))}
     </View>
   );
@@ -754,12 +790,18 @@ function ModelPickerContent() {
   const favorites = resolveModelPreferences(config?.settings ?? DEFAULT_SERVER_SETTINGS).favorites;
   const providers = config?.providers ?? [];
   const now = useNowMinuteMs();
+  const showUsage = useAtomValue(
+    preferencesAtom,
+    (preferences) => preferences.modelPickerUsageEnabled,
+  );
   const showUsed = useAtomValue(preferencesAtom, (preferences) => preferences.usageLimitsShowUsed);
   const usageByInstance = new Map<string, ModelPickerUsage>(
-    providers.map((provider) => [
-      provider.instanceId,
-      modelPickerUsage(provider, now, showUsed, m),
-    ]),
+    showUsage
+      ? providers.map((provider) => [
+          provider.instanceId,
+          modelPickerUsage(provider, now, showUsed, m),
+        ])
+      : [],
   );
   // A favorite saved under an alias sits on its catalog row.
   const favoriteKeys = new Set(

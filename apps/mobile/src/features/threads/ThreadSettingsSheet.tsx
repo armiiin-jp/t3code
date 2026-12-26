@@ -99,6 +99,8 @@ import {
   type ModelPickerUsage,
 } from "@t3tools/client-runtime/model-picker-usage";
 import { useNowMinuteMs } from "../../lib/clock";
+import { AccountSegment, PaceGap } from "../usage/UsageLimitsPooled";
+import { usageProviderKind, useProviderColors } from "../usage/usageProviders";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useNewTaskFlow } from "./new-task-flow-provider";
 import { ScreenContent } from "../../components/ui/ScreenContent";
@@ -417,11 +419,15 @@ function ThreadSettingsSessionProvider(
   const now = useNowMinuteMs();
   const showUsed =
     AsyncResult.isSuccess(preferences) && preferences.value.usageLimitsShowUsed === true;
+  const showUsage =
+    AsyncResult.isSuccess(preferences) && preferences.value.modelPickerUsageEnabled === true;
   const usageByInstance = new Map(
-    catalogProviders.map(
-      (provider) =>
-        [provider.instanceId, modelPickerUsage(provider, now, showUsed, messages)] as const,
-    ),
+    showUsage
+      ? catalogProviders.map(
+          (provider) =>
+            [provider.instanceId, modelPickerUsage(provider, now, showUsed, messages)] as const,
+        )
+      : [],
   );
   const favoriteKeys = new Set(
     modelFavorites.map((favorite) =>
@@ -1116,6 +1122,7 @@ function ThreadSettingsMainContent(props: {
   const reducedMotion = useReducedMotion();
   const reduceMotionEnabled = useReduceMotionEnabled();
   const animationsReady = listLoaded && !reducedMotion && !reduceMotionEnabled;
+  const colors = useProviderColors();
   const catalogItems = buildThreadSettingsCatalogItems(session, m, locale);
   const [height, setHeight] = useState(0);
   const searching = session.searchQuery.trim().length > 0;
@@ -1167,15 +1174,36 @@ function ThreadSettingsMainContent(props: {
             </Text>
           </View>
           {usage?.map((reading) => (
-            <Text
+            <View
               key={reading.label}
-              className={cn(
-                "px-[14px] pb-1 text-xs tabular-nums",
-                reading.low ? "text-warning-foreground" : "text-foreground-muted",
-              )}
+              accessible
+              accessibilityLabel={reading.description}
+              className="mx-[14px] mb-1 min-h-[22px] flex-row items-center gap-1.5 overflow-hidden rounded bg-foreground/5 px-1.5"
             >
-              {reading.description}
-            </Text>
+              <PaceGap timeLeft={reading.pace} notched>
+                <AccountSegment
+                  remaining={reading.showUsed ? 100 - reading.percent : reading.percent}
+                  color={colors[usageProviderKind(model?.providerDriver ?? "") ?? "codex"]}
+                  refillPercent={reading.hatch}
+                />
+              </PaceGap>
+              <Text className="flex-1 text-[11px] text-foreground" numberOfLines={1}>
+                {reading.label}
+              </Text>
+              <Text
+                className={cn(
+                  "text-[11px] font-t3-semibold tabular-nums",
+                  reading.low ? "text-warning-foreground" : "text-foreground",
+                )}
+              >
+                {reading.value}
+              </Text>
+              {reading.refill ? (
+                <Text className="rounded-sm bg-grouped-card/85 px-1 text-[11px] text-foreground tabular-nums">
+                  {reading.refill}
+                </Text>
+              ) : null}
+            </View>
           ))}
         </View>
       );

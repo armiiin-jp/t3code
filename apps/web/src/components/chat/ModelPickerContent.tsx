@@ -16,6 +16,8 @@ import {
 import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubProviders";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { modelPickerUsage } from "@t3tools/client-runtime/model-picker-usage";
+import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
+import { barColor } from "../usage/usageProviders";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
@@ -820,13 +822,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
 
   const selectedEntry =
     selectedInstanceId === "favorites" ? undefined : entryByInstanceId.get(selectedInstanceId);
+  const showUsage = useClientSettings((settings) => settings.modelPickerUsageEnabled);
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const now = Date.parse(`${useNowMinute()}:00Z`);
   const usageByInstance = new Map(
-    sidebarInstanceEntries.map(
-      (entry) =>
-        [entry.instanceId, modelPickerUsage(entry.snapshot, now, showUsed, messages)] as const,
-    ),
+    showUsage
+      ? sidebarInstanceEntries.map(
+          (entry) =>
+            [entry.instanceId, modelPickerUsage(entry.snapshot, now, showUsed, messages)] as const,
+        )
+      : [],
   );
   const selectedUsage =
     !isSearching && selectedEntry ? usageByInstance.get(selectedEntry.instanceId) : undefined;
@@ -1173,17 +1178,27 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onTouchStart={(e) => e.stopPropagation()}
             />
 
-            {selectedUsage?.length ? (
+            {selectedEntry && selectedUsage?.length ? (
               <Link
                 to="/usage"
-                title={gt`Usage limits`}
+                aria-label={[
+                  gt`Usage limits`,
+                  ...selectedUsage.map((reading) => reading.description),
+                ].join(", ")}
+                title={selectedUsage.map((reading) => reading.description).join("\n")}
                 onClick={() => {
                   saveUsagePagePreferences({ ...readUsagePagePreferences(), metric: "limits" });
                   onRequestClose?.();
                 }}
-                className="flex shrink-0 items-center gap-2 border-b border-border/60 px-3 py-2 hover:bg-muted focus-visible:bg-muted"
+                className="flex shrink-0 items-center gap-1.5 border-b border-border/60 px-3 py-1 hover:bg-muted focus-visible:bg-muted"
               >
-                <PickerUsage usage={selectedUsage} />
+                <PickerUsage
+                  usage={selectedUsage}
+                  color={
+                    normalizeProviderAccentColor(selectedEntry.accentColor) ??
+                    barColor(selectedEntry.driverKind)
+                  }
+                />
                 <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
               </Link>
             ) : null}

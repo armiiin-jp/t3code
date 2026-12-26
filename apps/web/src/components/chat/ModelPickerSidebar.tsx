@@ -64,13 +64,51 @@ function UsageBar({ reading }: { reading: ModelPickerUsage[number] }) {
   );
 }
 
-export function PickerUsage({
-  usage,
-  detailed = false,
-}: {
-  usage: ModelPickerUsage;
-  detailed?: boolean;
-}) {
+export function PickerUsage({ usage, color }: { usage: ModelPickerUsage; color: string }) {
+  return usage.map((reading) => (
+    <span
+      key={reading.label}
+      className="relative flex h-5 min-w-0 flex-1 items-center gap-1 overflow-hidden rounded-sm bg-muted px-1 text-2xs leading-none tabular-nums"
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-0 rounded-sm opacity-35"
+        style={{ backgroundColor: color, width: `${reading.percent}%` }}
+      />
+      {reading.hatch > 0 && (
+        <span
+          aria-hidden
+          className={cn("absolute inset-y-0 opacity-20", reading.showUsed ? "left-0" : "right-0")}
+          style={{
+            width: `${reading.hatch}%`,
+            backgroundImage: `repeating-linear-gradient(135deg, transparent 0 1px, ${color} 1px 2px, transparent 2px 50%)`,
+            backgroundSize: "7px 7px",
+          }}
+        />
+      )}
+      {reading.pace !== null && (
+        <span
+          aria-hidden
+          className="absolute inset-y-0 z-10 w-0.5 -translate-x-1/2 border-y-2 border-foreground"
+          style={{ left: `clamp(1px, ${reading.pace}%, 100% - 1px)` }}
+        />
+      )}
+      <span className="relative truncate">{reading.label}</span>
+      <span
+        className={cn("relative shrink-0 font-semibold", reading.low && "text-warning-foreground")}
+      >
+        {reading.percent}%
+      </span>
+      {reading.refill && (
+        <span className="relative ms-auto shrink-0 max-w-[47%] truncate rounded-xs bg-background/85 px-1 py-0.5 text-3xs">
+          {reading.refill}
+        </span>
+      )}
+    </span>
+  ));
+}
+
+function PickerUsageDetails({ usage }: { usage: ModelPickerUsage }) {
   return usage.map((reading) => (
     <span key={reading.label} className="flex min-w-0 flex-1 flex-col gap-1 text-xs tabular-nums">
       <span className="flex items-baseline justify-between gap-1">
@@ -80,7 +118,7 @@ export function PickerUsage({
         </span>
       </span>
       <UsageBar reading={reading} />
-      {detailed && reading.reset && <span className="text-muted-foreground">{reading.reset}</span>}
+      {reading.reset && <span className="text-muted-foreground">{reading.reset}</span>}
     </span>
   ));
 }
@@ -180,7 +218,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
           {props.usage.length ? (
             <div className="flex min-w-44 flex-col gap-2 py-1">
               <span className="font-medium">{tooltip}</span>
-              <PickerUsage usage={props.usage} detailed />
+              <PickerUsageDetails usage={props.usage} />
             </div>
           ) : (
             tooltip
