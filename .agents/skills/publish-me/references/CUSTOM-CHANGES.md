@@ -4,7 +4,7 @@ This is the handoff list for changes added to this fork that are not part of
 upstream `main`. Review each item when syncing upstream or preparing a release. Update this inventory whenever a custom change is added or removed: change the grid entry and its matching section together.
 Some changes adapt upstream code so these features keep working after refactors.
 
-Fork-specific behavior reconciled against upstream `main` at `909867a4fa` on 2026-12-26; the updated fork `main` is integrated into `custom/main`.
+Fork-specific behavior reconciled against upstream `main` at `91d205e1b9` on 2026-12-26; the updated fork `main` is integrated into `custom/main`.
 
 ## Change inventory
 
@@ -83,8 +83,9 @@ Fork-specific behavior reconciled against upstream `main` at `909867a4fa` on 202
   fills, pace markers, reset countdowns, and amber low-quota warnings) and read
   each provider instance's own reported limits, including separate GapCode
   logins, without extra provider requests.
-- Respect the usage display preference (remaining or used) and keep the desktop
-  shortcut to Usage -> Limits.
+- Respect the usage display preference (remaining or used), keep the desktop
+  shortcut to Usage -> Limits (highlighting the selected limit on the Usage
+  page), and keep balances visible until the provider refreshes after reset.
 - Label **Usage limits in the model picker** with a `self-added` badge in Labs
   on web, desktop, `apps/mobile`, and `apps/mobile-nitro` (`custom/main` only).
 - Open upstream as `pingdotgg/t3code#66300`; if upstream merges it in a future
