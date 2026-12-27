@@ -100,10 +100,7 @@ import {
   CodexSettings,
 } from "@t3tools/contracts/settings";
 import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
-import {
-  expandAssistantCitationsForProvider,
-  userTextOfExpandedCitations,
-} from "@t3tools/shared/assistantCitations";
+import { userTextOfExpandedCitations } from "@t3tools/shared/assistantCitations";
 import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
 import { trackAgentProcess, AgentScope } from "@t3tools/shared/AgentScope";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -2646,11 +2643,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
     }),
     needsOwnTurn: Effect.fn("CodexAdapter.needsOwnTurn")(function ({ text, providerThreadId }) {
       const skillNames = skillNamesByCwd.get(threadCwds.get(providerThreadId) ?? "");
-      // `text` still holds citations as links; `steerTurn` gets them expanded.
-      return Effect.succeed(
-        skillNames !== undefined &&
-          steerInvokesCodexSkill(expandAssistantCitationsForProvider(text), skillNames),
-      );
+      return Effect.succeed(skillNames !== undefined && steerInvokesCodexSkill(text, skillNames));
     }),
     openSession: Effect.fn("CodexAdapter.openSession")(
       function* (input) {
@@ -3468,11 +3461,17 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             const signIn = needsAuth || (yield* gatewaySignInRequired(threadId, name));
             const providerThreadId =
               root?.id ?? idAllocator.derive.providerThread({ driver: driver, nativeThreadId });
-            yield* mcpSessions.reportStartup(threadId, adapterOptions.instanceId, name, {
-              // Codex splits config override keys on every dot.
-              canDisable: !name.includes("."),
-              ...(signIn ? { signIn: { threadId, providerThreadId } } : {}),
-            });
+            yield* mcpSessions.reportStartup(
+              threadId,
+              adapterOptions.instanceId,
+              name,
+              {
+                // Codex splits config override keys on every dot.
+                canDisable: !name.includes("."),
+                ...(signIn ? { signIn: { threadId, providerThreadId } } : {}),
+              },
+              yield* serverSettings.getSettings.pipe(Effect.orElseSucceed(() => undefined)),
+            );
           }
         });
 
@@ -3744,9 +3743,9 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             }
             if (clip) {
               Queue.offerAllUnsafe(events, [
-                { type: "node.updated", driver: CODEX_PROVIDER, node: clip.node },
-                { type: "message.updated", driver: CODEX_PROVIDER, message: clip.message },
-                { type: "turn_item.updated", driver: CODEX_PROVIDER, turnItem: clip.turnItem },
+                { type: "node.updated", driver, node: clip.node },
+                { type: "message.updated", driver, message: clip.message },
+                { type: "turn_item.updated", driver, turnItem: clip.turnItem },
               ]);
             }
             if (completion) queueToolCompletion(completion);
@@ -4912,7 +4911,8 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 nativeToolCallId: input.item.id,
                 prompt: "",
                 title: input.item.agentPath,
-                model: null,
+                model: input.item.model || null,
+                reasoningEffort: input.item.reasoningEffort,
                 ordinal,
                 emitInitialPrompt: false,
                 resumed,
@@ -5594,12 +5594,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           if (artifacts === null) return;
           yield* emitProviderEvent({
             type: "node.updated",
-            driver: CODEX_PROVIDER,
+            driver,
             node: artifacts.node,
           });
           yield* emitProviderEvent({
             type: "turn_item.updated",
-            driver: CODEX_PROVIDER,
+            driver,
             turnItem: artifacts.turnItem,
           });
         });
@@ -10541,7 +10541,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 )
               ) {
                 return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
-                  driver: CODEX_PROVIDER,
+                  driver,
                   providerThreadId: turnInput.providerThread.id,
                   providerTurnId: turnInput.providerTurnId,
                 });
