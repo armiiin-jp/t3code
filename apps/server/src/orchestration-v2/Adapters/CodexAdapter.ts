@@ -62,7 +62,6 @@ import {
   isOrchestrationV2WorkActive,
   OrchestrationV2ProviderGoal,
   parseGoalCommand,
-  isDelegatedAppThread,
   type OrchestrationV2GoalCommand,
   type OrchestrationV2AppThread,
   type OrchestrationV2ConversationMessage,
@@ -79,7 +78,7 @@ import {
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts/orchestrationV2";
 import { ProviderMcpSignInError } from "@t3tools/contracts/provider";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   ProviderUserInputAnswers,
   ProviderApprovalDecision,
@@ -101,10 +100,7 @@ import {
   CodexSettings,
 } from "@t3tools/contracts/settings";
 import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
-import {
-  expandAssistantCitationsForProvider,
-  userTextOfExpandedCitations,
-} from "@t3tools/shared/assistantCitations";
+import { userTextOfExpandedCitations } from "@t3tools/shared/assistantCitations";
 import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
 import { trackAgentProcess, AgentScope } from "@t3tools/shared/AgentScope";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -128,7 +124,6 @@ import * as CodexClient from "effect-codex-app-server/client";
 import * as CodexErrors from "effect-codex-app-server/errors";
 import * as CodexSchema from "effect-codex-app-server/schema";
 import * as Cause from "effect/Cause";
-import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -427,107 +422,7 @@ const CODEX_CLIENT_CAPABILITIES = {
   extensions: { [MCP_APP_EXTENSION_ID]: { mimeTypes: [MCP_APP_MIME_TYPE] } },
 } as const;
 
-export const codexViewedIdlePolicy = (invalidated: Effect.Effect<void> = Effect.never) => ({
-  timeoutMs: 8 * 60 * 1000,
-  invalidated,
-});
-
-export const CodexProviderCapabilities = {
-  sessions: {
-    supportsMultipleProviderThreadsPerSession: true,
-    supportsModelSwitchInSession: true,
-    supportsProviderSwitchingViaHandoff: true,
-    supportsRuntimeModeSwitchInSession: true,
-    pendingRequestsSurviveRestart: false,
-  },
-  threads: {
-    canCreateEmptyThread: true,
-    canReadThreadSnapshot: true,
-    canRollbackThread: true,
-    canForkThread: true,
-    canForkFromTurn: true,
-    canForkWhileSourceRunning: true,
-    canForkFromSubagentThread: true,
-    exposesNativeThreadId: true,
-  },
-  turns: {
-    exposesNativeTurnId: true,
-    emitsTurnStarted: true,
-    emitsTurnCompleted: true,
-    supportsInterrupt: true,
-    supportsNativeResume: true,
-    supportsActiveSteering: true,
-    activeSteeringDuringCompaction: true,
-    supportsSteeringByInterruptRestart: true,
-    supportsQueuedMessages: true,
-    terminalStatusQuality: "strong",
-  },
-  streaming: {
-    streamsAssistantText: true,
-    streamsReasoning: true,
-    streamsToolOutput: true,
-    streamsPlanText: true,
-    emitsMessageCompleted: true,
-  },
-  tools: {
-    exposesToolItemIds: true,
-    emitsToolStarted: true,
-    emitsToolCompleted: true,
-    emitsToolOutput: true,
-    supportsMcpTools: true,
-    supportsDynamicToolCallbacks: true,
-  },
-  approvals: {
-    supportsCommandApproval: true,
-    supportsFileReadApproval: true,
-    supportsFileChangeApproval: true,
-    supportsApplyPatchApproval: true,
-    approvalsHaveNativeRequestIds: true,
-    approvalCallbacksAreLiveOnly: true,
-    approvalsCanOriginateFromSubagents: true,
-  },
-  planning: {
-    emitsPlanUpdated: true,
-    emitsTodoList: true,
-    emitsProposedPlan: true,
-    supportsStructuredQuestions: true,
-    planDeltasHaveItemIds: true,
-  },
-  subagents: {
-    supportsSubagents: true,
-    exposesSubagentThreadIds: true,
-    emitsSubagentLifecycle: true,
-    canWaitForSubagents: true,
-    canCloseSubagents: true,
-    canForkSubagentThread: true,
-  },
-  context: {
-    acceptsSystemContext: true,
-    acceptsDeveloperContext: true,
-    acceptsSyntheticUserContext: true,
-    canGenerateSummaries: true,
-    canConsumeHandoffSummaries: true,
-    supportsDeltaHandoff: true,
-    supportsFullThreadHandoff: true,
-    maxRecommendedHandoffChars: null,
-  },
-  checkpointing: {
-    appCanCheckpointFilesystem: true,
-    supportsNestedCheckpointScopes: true,
-    providerCanRollbackConversation: true,
-    providerRollbackReturnsSnapshot: true,
-    providerCanReadConversationSnapshot: true,
-  },
-  identity: {
-    nativeThreadIds: "strong",
-    nativeTurnIds: "strong",
-    nativeItemIds: "strong",
-    nativeRequestIds: "strong",
-  },
-  runtimePolicy: {
-    enforcement: "native",
-  },
-} satisfies OrchestrationV2ProviderCapabilities;
+export { codexViewedIdlePolicy, CodexProviderCapabilities };
 
 function makeCodexProtocolError(
   detail: string,
@@ -1913,28 +1808,11 @@ type CodexSubAgentActivityItem = Extract<
   { readonly type: "subAgentActivity" }
 >;
 
-export interface CodexAppServerClientFactoryShape {
-  readonly open: (input: {
-    readonly driver?: ProviderDriverKind;
-    readonly instanceId: ProviderInstanceId;
-    readonly threadId: ThreadId;
-    readonly providerSessionId: OrchestrationV2ProviderSession["id"];
-    readonly runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy;
-    readonly settings: CodexSettings;
-    readonly environment: NodeJS.ProcessEnv;
-  }) => Effect.Effect<
-    CodexClient.CodexAppServerClient["Service"] & {
-      readonly windowsShellThreads?: Effect.Effect<ReadonlyArray<string>>;
-    },
-    ProviderAdapter.ProviderAdapterOpenSessionError,
-    Scope.Scope
-  >;
-}
-
-export class CodexAppServerClientFactory extends Context.Service<
+export {
   CodexAppServerClientFactory,
-  CodexAppServerClientFactoryShape
->()("t3/orchestration-v2/Adapters/CodexAdapter/CodexAppServerClientFactory") {}
+  type CodexAppServerClientFactoryShape,
+  type CodexAdapterDriverEnv,
+} from "./CodexAdapterSupport.ts";
 
 /** MCP startup grace in milliseconds; the 1 s default excludes cold npx/uvx servers from the first model request. */
 export const CODEX_THREAD_CONFIG = {
@@ -1958,6 +1836,11 @@ const CODEX_MCP_TOOL_REFRESH_CONFIG = {
 const CODEX_BACKGROUND_COMPACTION_CONFIG = {
   "features.async_compaction": true,
   suppress_unstable_features_warning: true,
+} as const;
+
+const CODEX_LATE_BACKGROUND_COMPACTION_CONFIG = {
+  ...CODEX_BACKGROUND_COMPACTION_CONFIG,
+  "features.async_compaction": { enabled: true, model_async_compact_threshold_percent: 85 },
 } as const;
 
 // request_secret can wait an hour; keep Codex's MCP timeout above that.
@@ -2013,6 +1896,8 @@ interface CodexMcpServerNames {
   readonly browsers?: ReadonlyMap<string, number | undefined>;
   /** Every server, the ones a per-name override can reach. */
   readonly all: ReadonlyArray<string>;
+  /** Whether the user left Codex's default auto-compact limit unset. */
+  readonly defaultCompactLimit?: boolean;
 }
 
 const NO_CODEX_MCP_SERVER_NAMES: CodexMcpServerNames = { stdio: [], all: [] };
@@ -2693,6 +2578,7 @@ export interface CodexAdapterOptions {
   readonly environment: NodeJS.ProcessEnv;
   readonly clientFactory: CodexAppServerClientFactoryShape;
   readonly onUsageLimits?: ManagedServerProvider["applyUsageLimits"];
+  readonly usageLogin?: () => { readonly account: string };
   /** The provider's published models, read per turn for catalog defaults. */
   readonly models?: Effect.Effect<ReadonlyArray<ServerProviderModel>>;
   /** Enabled skills per workspace, shared with the driver's scan for the composer. */
@@ -2757,14 +2643,26 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
     }),
     needsOwnTurn: Effect.fn("CodexAdapter.needsOwnTurn")(function ({ text, providerThreadId }) {
       const skillNames = skillNamesByCwd.get(threadCwds.get(providerThreadId) ?? "");
-      // `text` still holds citations as links; `steerTurn` gets them expanded.
-      return Effect.succeed(
-        skillNames !== undefined &&
-          steerInvokesCodexSkill(expandAssistantCitationsForProvider(text), skillNames),
-      );
+      return Effect.succeed(skillNames !== undefined && steerInvokesCodexSkill(text, skillNames));
     }),
     openSession: Effect.fn("CodexAdapter.openSession")(
       function* (input) {
+        const usageLogin = adapterOptions.usageLogin?.();
+        const isUsageLoginCurrent = (retryLogin?: ServerProviderAuth) => {
+          const current = adapterOptions.usageLogin?.();
+          // A sibling can confirm a new login before this alias finishes probing.
+          const confirmed =
+            retryLogin?.email && retryLogin.workspaceId
+              ? `${retryLogin.email}\0${retryLogin.workspaceId}`
+              : undefined;
+          if (confirmed && usageLogin?.account && usageLogin.account !== confirmed) return false;
+          if (usageLogin === current) return true;
+          if (!usageLogin?.account) return false;
+          // During credential renewal a timed retry still belongs to the last
+          // confirmed login. Never use that fallback for terminal or usage data.
+          if (current?.account) return usageLogin.account === current.account;
+          return usageLogin.account === confirmed;
+        };
         const scope = yield* Scope.Scope;
         const resolvedRuntime =
           adapterOptions.resolveRuntime === undefined
@@ -3563,11 +3461,17 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             const signIn = needsAuth || (yield* gatewaySignInRequired(threadId, name));
             const providerThreadId =
               root?.id ?? idAllocator.derive.providerThread({ driver: driver, nativeThreadId });
-            yield* mcpSessions.reportStartup(threadId, adapterOptions.instanceId, name, {
-              // Codex splits config override keys on every dot.
-              canDisable: !name.includes("."),
-              ...(signIn ? { signIn: { threadId, providerThreadId } } : {}),
-            });
+            yield* mcpSessions.reportStartup(
+              threadId,
+              adapterOptions.instanceId,
+              name,
+              {
+                // Codex splits config override keys on every dot.
+                canDisable: !name.includes("."),
+                ...(signIn ? { signIn: { threadId, providerThreadId } } : {}),
+              },
+              yield* serverSettings.getSettings.pipe(Effect.orElseSucceed(() => undefined)),
+            );
           }
         });
 
@@ -3839,9 +3743,9 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             }
             if (clip) {
               Queue.offerAllUnsafe(events, [
-                { type: "node.updated", driver: CODEX_PROVIDER, node: clip.node },
-                { type: "message.updated", driver: CODEX_PROVIDER, message: clip.message },
-                { type: "turn_item.updated", driver: CODEX_PROVIDER, turnItem: clip.turnItem },
+                { type: "node.updated", driver, node: clip.node },
+                { type: "message.updated", driver, message: clip.message },
+                { type: "turn_item.updated", driver, turnItem: clip.turnItem },
               ]);
             }
             if (completion) queueToolCompletion(completion);
@@ -5007,7 +4911,8 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 nativeToolCallId: input.item.id,
                 prompt: "",
                 title: input.item.agentPath,
-                model: null,
+                model: input.item.model || null,
+                reasoningEffort: input.item.reasoningEffort,
                 ordinal,
                 emitInitialPrompt: false,
                 resumed,
@@ -5689,12 +5594,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           if (artifacts === null) return;
           yield* emitProviderEvent({
             type: "node.updated",
-            driver: CODEX_PROVIDER,
+            driver,
             node: artifacts.node,
           });
           yield* emitProviderEvent({
             type: "turn_item.updated",
-            driver: CODEX_PROVIDER,
+            driver,
             turnItem: artifacts.turnItem,
           });
         });
@@ -6551,7 +6456,8 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               });
             }
             const update = codexRateLimitsToUpdate(payload.rateLimits, previous);
-            if (update && adapterOptions.onUsageLimits) {
+            // A running app-server can still report the previous login's allowance.
+            if (update && adapterOptions.onUsageLimits && isUsageLoginCurrent()) {
               const checkedAt = DateTime.formatIso(yield* DateTime.now);
               yield* adapterOptions.onUsageLimits({ ...update, checkedAt });
             }
@@ -10201,6 +10107,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             return withStartupPhase(session);
           },
           events: Stream.fromEffectRepeat(Queue.take(events)),
+          isUsageLoginCurrent,
           onTurnItemDelivered: (item) => {
             undeliveredResults.delete(item);
           },
@@ -10634,7 +10541,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 )
               ) {
                 return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
-                  driver: CODEX_PROVIDER,
+                  driver,
                   providerThreadId: turnInput.providerThread.id,
                   providerTurnId: turnInput.providerTurnId,
                 });

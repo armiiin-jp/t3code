@@ -28,7 +28,7 @@ import type {
   OrchestrationV2ProviderTurn,
   OrchestrationV2RuntimeRequest,
 } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import { ProviderSetupError } from "@t3tools/contracts/providerSetup";
 import type { ServerProviderModel } from "@t3tools/contracts/server";
@@ -1743,26 +1743,23 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       });
       const turn = yield* thread.startTurn("Work.");
       yield* turn.awaitStarted();
-      // The provider receives a citation expanded, with the quote inside the message text.
       const cite = (comment: string) =>
-        serializeAssistantCitation({
-          version: 1,
-          environmentId: EnvironmentId.make("environment-1"),
-          threadId: ThreadId.make("thread-1"),
-          messageId: MessageId.make("message-1"),
-          text: "My attempt to invoke $zebra-probe was blocked.",
-          start: 0,
-          end: 46,
-          prefix: "Use $zebra-probe now. ",
-          suffix: " Then $zebra-probe again.",
-          comment,
-        });
-      const quoted = expandAssistantCitationsForProvider(cite("Why was it blocked?"));
-      const steered = yield* turn.steer(quoted).pipe(Effect.result);
-      const commented = yield* turn
-        .steer(expandAssistantCitationsForProvider(cite("$zebra-probe again")))
-        .pipe(Effect.result);
-      // Send now asks about the stored text, where the citation is still a link.
+        expandAssistantCitationsForProvider(
+          serializeAssistantCitation({
+            version: 1,
+            environmentId: EnvironmentId.make("environment-1"),
+            threadId: ThreadId.make("thread-1"),
+            messageId: MessageId.make("message-1"),
+            text: "My attempt to invoke $zebra-probe was blocked.",
+            start: 0,
+            end: 46,
+            prefix: "Use $zebra-probe now. ",
+            suffix: " Then $zebra-probe again.",
+            comment,
+          }),
+        );
+      const steered = yield* turn.steer(cite("Why was it blocked?")).pipe(Effect.result);
+      const commented = yield* turn.steer(cite("$zebra-probe again")).pipe(Effect.result);
       const needsOwnTurn = (text: string) =>
         adapter.needsOwnTurn!({ text, providerThreadId: thread.currentProviderThread().id });
       assert.isFalse(yield* needsOwnTurn(cite("Why was it blocked?")));
