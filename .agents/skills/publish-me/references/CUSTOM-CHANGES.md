@@ -4,7 +4,7 @@ This is the handoff list for changes added to this fork that are not part of
 upstream `main`. Review each item when syncing upstream or preparing a release. Update this inventory whenever a custom change is added or removed: change the grid entry and its matching section together.
 Some changes adapt upstream code so these features keep working after refactors.
 
-Fork-specific behavior reconciled against upstream `main` at `5e8f4a4f0c` on 2026-12-27; the updated fork `main` is integrated into `custom/main`.
+Fork-specific behavior reconciled against upstream `main` at `2376f0310e` on 2026-12-28; the updated fork `main` is integrated into `custom/main`.
 
 ## Change inventory
 
@@ -82,7 +82,8 @@ Fork-specific behavior reconciled against upstream `main` at `5e8f4a4f0c` on 202
 - Match the Usage page styling (compact bars with provider colors, striped
   fills, pace markers, reset countdowns, and amber low-quota warnings) and read
   each provider instance's own reported limits, including separate GapCode
-  logins, without extra provider requests.
+  logins and Antigravity model-family quotas alongside account-wide limits,
+  without extra provider requests.
 - Respect the usage display preference (remaining or used), keep the desktop
   shortcut to Usage -> Limits (highlighting the selected limit on the Usage
   page), and keep balances visible until the provider refreshes after reset.
