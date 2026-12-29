@@ -272,7 +272,6 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   }, [
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A provider or its meters can move the selected item without changing the selection.
     props.instanceEntries,
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A provider or its meters can move the selected item without changing the selection.
     props.usageByInstance,
     props.selectedInstanceId,
     showFavorites,

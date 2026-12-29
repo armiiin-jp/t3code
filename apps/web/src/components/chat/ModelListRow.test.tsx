@@ -25,6 +25,7 @@ function renderModelRow(subProvider: string) {
         slug="gpt-6-luna"
         name="GPT-6 Luna"
         subProvider={subProvider}
+        showSubProvider
         instanceId={ProviderInstanceId.make("gapcode")}
         driverKind={ProviderDriverKind.make("gapcode")}
         providerDisplayName="Gapcode"
@@ -48,7 +49,7 @@ describe("ModelListRow", () => {
     const markup = renderModelRow("OpenRouter");
 
     expect(markup).toContain(", Gapcode");
-    expect(markup).toContain(">OpenRouter</span>");
+    expect(markup).toContain(">OpenRouter</div>");
     expect(markup).not.toContain("Gapcode · OpenRouter");
   });
 });
