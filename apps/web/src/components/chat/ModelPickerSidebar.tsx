@@ -269,8 +269,14 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
       return;
     }
     setSelectedIndicatorTop(selectedItem.offsetTop + selectedItem.offsetHeight / 2 - 10);
+  }, [
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A provider or its meters can move the selected item without changing the selection.
-  }, [props.instanceEntries, props.usageByInstance, props.selectedInstanceId, showFavorites]);
+    props.instanceEntries,
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A provider or its meters can move the selected item without changing the selection.
+    props.usageByInstance,
+    props.selectedInstanceId,
+    showFavorites,
+  ]);
 
   return (
     <Toolbar.Root
