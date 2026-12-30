@@ -298,13 +298,10 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     markdownFontSize?: number;
     codeFontSize?: number | null;
     codeWordBreak?: boolean;
-<<<<<<< HEAD
     modelPickerUsageEnabled?: boolean;
-=======
     diffIgnoreWhitespace?: boolean;
     diffFilesCollapsed?: boolean;
     diffColorScheme?: DiffColorScheme;
->>>>>>> sync/fork-main-nightly-20261230
     usageLimitsShowUsed?: boolean;
     mathRenderingEnabled?: boolean;
     crashReportsEnabled?: boolean;
@@ -440,17 +437,14 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     preferences.codeFontSize = parsed.codeFontSize;
   }
   if (typeof parsed.codeWordBreak === "boolean") preferences.codeWordBreak = parsed.codeWordBreak;
-<<<<<<< HEAD
   if (typeof parsed.modelPickerUsageEnabled === "boolean")
     preferences.modelPickerUsageEnabled = parsed.modelPickerUsageEnabled;
-=======
   if (typeof parsed.diffIgnoreWhitespace === "boolean")
     preferences.diffIgnoreWhitespace = parsed.diffIgnoreWhitespace;
   if (typeof parsed.diffFilesCollapsed === "boolean")
     preferences.diffFilesCollapsed = parsed.diffFilesCollapsed;
   if (parsed.diffColorScheme === "red-green" || parsed.diffColorScheme === "blue-orange")
     preferences.diffColorScheme = parsed.diffColorScheme;
->>>>>>> sync/fork-main-nightly-20261230
   if (typeof parsed.usageLimitsShowUsed === "boolean")
     preferences.usageLimitsShowUsed = parsed.usageLimitsShowUsed;
   if (typeof parsed.mathRenderingEnabled === "boolean")
