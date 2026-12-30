@@ -82,8 +82,10 @@ Fork-specific behavior reconciled against upstream `main` at `5ac0701098` on 202
 - Match the Usage page styling (compact bars with provider colors, striped
   fills, pace markers, reset countdowns, and amber low-quota warnings) and read
   each provider instance's own reported limits, including separate GapCode
-  logins and Antigravity model-family quotas alongside account-wide limits,
-  without extra provider requests.
+  logins, without extra provider requests.
+- For Antigravity, show only available Gemini session and weekly limits under
+  the provider icon, in its tooltip, and above the models. Keep Claude/GPT
+  quotas on the Usage page.
 - Respect the usage display preference (remaining or used), keep the desktop
   shortcut to Usage -> Limits (highlighting the selected limit on the Usage
   page), and keep balances visible until the provider refreshes after reset.
